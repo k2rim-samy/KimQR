@@ -1,6 +1,6 @@
-# QR Master
+# KimQR
 
-QR Master is a modern, premium QR Code Generator & Scanner application designed for Android and iOS with Flutter. The repository also keeps the existing native Android implementation while adding a clean Flutter application layer for a cross-platform future.
+KimQR is a modern, premium QR Code Generator & Scanner application designed for Android and iOS with Flutter. The repository also keeps the existing native Android implementation while adding a clean Flutter application layer for a cross-platform future.
 
 ## Flutter App Highlights
 
