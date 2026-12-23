@@ -1,5 +1,5 @@
 name: qr_master
-description: A premium Flutter QR code generator and scanner for Android and iOS.
+description: KimQR — a modern Flutter QR code generator and scanner for Android, iOS, and Web.
 publish_to: "none"
 version: 1.0.0+1
 
@@ -23,6 +23,11 @@ dependencies:
   flutter_animate: ^4.5.0
   flex_color_picker: ^3.5.1
   url_launcher: ^6.3.0
+  shared_preferences: ^2.3.2
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
 
 flutter:
   uses-material-design: true
