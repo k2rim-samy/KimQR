@@ -2,7 +2,9 @@ package com.example.ui.theme
 
 import android.os.Build
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Shapes
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.material3.dynamicLightColorScheme
@@ -10,43 +12,77 @@ import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.dp
+import com.example.ui.ThemeMode
 
 private val DarkColorScheme = darkColorScheme(
-    primary = LuxuryIndigo,
-    secondary = LuxuryCyan,
-    tertiary = LuxuryPurple,
+    primary = EmeraldDarkPrimary,
+    onPrimary = Color(0xFF04261C),
+    primaryContainer = EmeraldDarkContainer,
+    onPrimaryContainer = OnEmeraldDarkContainer,
+    secondary = SlateDarkSecondary,
+    onSecondary = Color(0xFF042A27),
+    secondaryContainer = SlateDarkContainer,
+    onSecondaryContainer = OnSlateDarkContainer,
+    tertiary = AmberDarkTertiary,
+    onTertiary = Color(0xFF3E2402),
+    tertiaryContainer = AmberDarkContainer,
+    onTertiaryContainer = OnAmberDarkContainer,
     background = DarkBg,
+    onBackground = DarkOnBg,
     surface = DarkSurface,
-    onPrimary = Color(0xFF381E72), // Elegant Dark text on lavender background
-    onSecondary = Color(0xFF1C1B1F),
-    onTertiary = Color.White,
-    onBackground = Color(0xFFE6E1E5), // Text Color #E6E1E5
-    onSurface = Color(0xFFE6E1E5),     // Text Color #E6E1E5
+    onSurface = DarkOnBg,
     surfaceVariant = DarkSurfaceElevated,
-    onSurfaceVariant = Color(0xFF938F99) // Secondary details #938F99
+    onSurfaceVariant = DarkOnSurfaceVariant,
+    outline = DarkOutline,
+    outlineVariant = DarkHairline,
+    error = DangerDarkRed,
+    onError = Color(0xFF450A0A)
 )
 
 private val LightColorScheme = lightColorScheme(
-    primary = Color(0xFF4F46E5),        // Royal Indigo - authoritative and modern
-    secondary = Color(0xFF06B6D4),      // Vibrant Cyan - for fresh accents
-    tertiary = Color(0xFF8B5CF6),       // Amethyst Violet - for highlighting features
-    background = Color(0xFFF1F5F9),     // Soft slate background - reduces eye strain
-    surface = Color(0xFFFFFFFF),        // Pure white for cards/surfaces
+    primary = EmeraldLightPrimary,
     onPrimary = Color.White,
+    primaryContainer = EmeraldLightContainer,
+    onPrimaryContainer = OnEmeraldLightContainer,
+    secondary = SlateInkSecondary,
     onSecondary = Color.White,
+    secondaryContainer = SlateInkLightContainer,
+    onSecondaryContainer = OnSlateInkLightContainer,
+    tertiary = AmberLightTertiary,
     onTertiary = Color.White,
-    onBackground = Color(0xFF0F172A),   // Deep navy for high-contrast titles
-    onSurface = Color(0xFF334155),      // Slate charcoal for content readability
-    surfaceVariant = Color(0xFFE2E8F0),  // Light cloud grey for secondary elements
-    onSurfaceVariant = Color(0xFF64748B) // Subtle slate for descriptions and borders
+    tertiaryContainer = AmberLightContainer,
+    onTertiaryContainer = OnAmberLightContainer,
+    background = LightBg,
+    onBackground = LightOnBg,
+    surface = LightSurface,
+    onSurface = LightOnBg,
+    surfaceVariant = LightSurfaceElevated,
+    onSurfaceVariant = LightOnSurfaceVariant,
+    outline = LightOutline,
+    outlineVariant = LightHairline,
+    error = DangerRed,
+    onError = Color.White
+)
+
+private val KimQrShapes = Shapes(
+    small = RoundedCornerShape(12.dp),
+    medium = RoundedCornerShape(18.dp),
+    large = RoundedCornerShape(24.dp),
+    extraLarge = RoundedCornerShape(32.dp)
 )
 
 @Composable
 fun MyApplicationTheme(
-    darkTheme: Boolean = isSystemInDarkTheme(),
-    dynamicColor: Boolean = false, // Disable default dynamic wallpaper tones to maintain the boutique design core
+    themeMode: ThemeMode = ThemeMode.SYSTEM,
+    dynamicColor: Boolean = false,
     content: @Composable () -> Unit,
 ) {
+    val darkTheme = when (themeMode) {
+        ThemeMode.SYSTEM -> isSystemInDarkTheme()
+        ThemeMode.DARK -> true
+        ThemeMode.LIGHT -> false
+    }
     val colorScheme = when {
         dynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S -> {
             val context = LocalContext.current
@@ -59,6 +95,7 @@ fun MyApplicationTheme(
     MaterialTheme(
         colorScheme = colorScheme,
         typography = Typography,
+        shapes = KimQrShapes,
         content = content
     )
 }

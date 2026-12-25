@@ -1,0 +1,109 @@
+name: Release APK Build
+
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - "v*"
+
+jobs:
+  build-release:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Validate signing secrets and decode keystore
+        id: signing
+        shell: bash
+        env:
+          RAW_KEYSTORE_BASE64: ${{ secrets.RELEASE_KEYSTORE_BASE64 }}
+          RAW_STORE_PASSWORD: ${{ secrets.STORE_PASSWORD }}
+          RAW_KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+          RAW_KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+        run: |
+          set -euo pipefail
+
+          TRIMMED_B64="$(printf '%s' "$RAW_KEYSTORE_BASE64" | tr -d '[:space:]')"
+          TRIMMED_STORE_PW="$(printf '%s' "$RAW_STORE_PASSWORD" | tr -d '\r\n' | xargs)"
+          TRIMMED_KEY_PW="$(printf '%s' "$RAW_KEY_PASSWORD" | tr -d '\r\n' | xargs)"
+          TRIMMED_ALIAS="$(printf '%s' "$RAW_KEY_ALIAS" | tr -d '\r\n' | xargs)"
+
+          missing=()
+          [ -z "$TRIMMED_B64" ] && missing+=("RELEASE_KEYSTORE_BASE64")
+          [ -z "$TRIMMED_STORE_PW" ] && missing+=("STORE_PASSWORD")
+          [ -z "$TRIMMED_KEY_PW" ] && missing+=("KEY_PASSWORD")
+          [ -z "$TRIMMED_ALIAS" ] && missing+=("KEY_ALIAS")
+
+          if [ "${#missing[@]}" -gt 0 ]; then
+            echo "::error::Missing required GitHub Secrets: ${missing[*]}. Configure all 4 secrets (RELEASE_KEYSTORE_BASE64, STORE_PASSWORD, KEY_PASSWORD, KEY_ALIAS). Refusing to fall back to debug signing."
+            exit 1
+          fi
+
+          KEYSTORE_TMP="$RUNNER_TEMP/kimqr-release.keystore"
+          printf '%s' "$TRIMMED_B64" | base64 --decode > "$KEYSTORE_TMP"
+          chmod 600 "$KEYSTORE_TMP"
+
+          echo "::add-mask::$TRIMMED_STORE_PW"
+          echo "::add-mask::$TRIMMED_KEY_PW"
+
+          {
+            echo "keystore_path=$KEYSTORE_TMP"
+            echo "store_password=$TRIMMED_STORE_PW"
+            echo "key_password=$TRIMMED_KEY_PW"
+            echo "key_alias=$TRIMMED_ALIAS"
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Run unit tests
+        run: ./gradlew testDebugUnitTest
+
+      - name: Build signed Release APK
+        env:
+          KEYSTORE_PATH: ${{ steps.signing.outputs.keystore_path }}
+          STORE_PASSWORD: ${{ steps.signing.outputs.store_password }}
+          KEY_PASSWORD: ${{ steps.signing.outputs.key_password }}
+          KEY_ALIAS: ${{ steps.signing.outputs.key_alias }}
+        run: |
+          ./gradlew assembleRelease \
+            -Pandroid.injected.signing.store.file="$KEYSTORE_PATH" \
+            -Pandroid.injected.signing.store.password="$STORE_PASSWORD" \
+            -Pandroid.injected.signing.key.alias="$KEY_ALIAS" \
+            -Pandroid.injected.signing.key.password="$KEY_PASSWORD"
+
+      - name: Verify APK signing certificate SHA-256
+        shell: bash
+        run: |
+          set -euo pipefail
+          APK_PATH="$(find app/build/outputs/apk/release -name '*.apk' | head -n 1)"
+          if [ -z "$APK_PATH" ]; then
+            echo "::error::Release APK was not generated."
+            exit 1
+          fi
+          APKSIGNER="$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -n 1)"
+          if [ -n "$APKSIGNER" ]; then
+            "$APKSIGNER" verify --print-certs "$APK_PATH"
+          else
+            keytool -printcert -jarfile "$APK_PATH"
+          fi
+
+      - name: Clean up temporary keystore
+        if: always()
+        shell: bash
+        run: rm -f "$RUNNER_TEMP/kimqr-release.keystore"
+
+      - name: Upload signed Release APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: KimQR-release-apk
+          path: app/build/outputs/apk/release/*.apk
+          if-no-files-found: error

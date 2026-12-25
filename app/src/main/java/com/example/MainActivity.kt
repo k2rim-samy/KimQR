@@ -1,17 +1,19 @@
 package com.example
 
+import android.content.Intent
+import android.net.Uri
+import android.os.Build
 import android.os.Bundle
-import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.viewModels
+import androidx.appcompat.app.AppCompatActivity
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
-import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
-import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
@@ -22,21 +24,22 @@ import com.example.ui.screens.PasscodeScreen
 import com.example.ui.screens.SplashScreen
 import com.example.ui.theme.MyApplicationTheme
 
-class MainActivity : ComponentActivity() {
+class MainActivity : AppCompatActivity() {
+
+    private val sharedViewModel: QRMasterViewModel by viewModels()
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        
-        // Full bleed Edge-to-Edge experience
         enableEdgeToEdge()
+        handleIncomingIntent(intent)
 
         setContent {
-            val viewModel: QRMasterViewModel = viewModel()
-            val isDarkTheme by viewModel.themeDark.collectAsState()
+            val themeMode by sharedViewModel.themeMode.collectAsState()
 
-            MyApplicationTheme(darkTheme = isDarkTheme) {
+            MyApplicationTheme(themeMode = themeMode) {
                 Surface(
                     modifier = Modifier.fillMaxSize(),
-                    color = MaterialThemeColor()
+                    color = MaterialTheme.colorScheme.background
                 ) {
                     val navController = rememberNavController()
 
@@ -44,10 +47,9 @@ class MainActivity : ComponentActivity() {
                         navController = navController,
                         startDestination = "splash"
                     ) {
-                        // 1. SPLASH SCREEN INTRODUCTIONS
                         composable("splash") {
                             SplashScreen(
-                                viewModel = viewModel,
+                                viewModel = sharedViewModel,
                                 onNavigateToOnboarding = {
                                     navController.navigate("onboarding") {
                                         popUpTo("splash") { inclusive = true }
@@ -66,10 +68,9 @@ class MainActivity : ComponentActivity() {
                             )
                         }
 
-                        // 2. ONBOARDING TUTORIALS
                         composable("onboarding") {
                             OnboardingScreen(
-                                viewModel = viewModel,
+                                viewModel = sharedViewModel,
                                 onNavigateToMain = {
                                     navController.navigate("main") {
                                         popUpTo("onboarding") { inclusive = true }
@@ -78,11 +79,11 @@ class MainActivity : ComponentActivity() {
                             )
                         }
 
-                        // 3. SECURE PASSCODE APP LOCK
                         composable("passcode") {
                             PasscodeScreen(
-                                viewModel = viewModel,
+                                viewModel = sharedViewModel,
                                 onUnlockSuccess = {
+                                    sharedViewModel.markUnlocked()
                                     navController.navigate("main") {
                                         popUpTo("passcode") { inclusive = true }
                                     }
@@ -90,16 +91,41 @@ class MainActivity : ComponentActivity() {
                             )
                         }
 
-                        // 4. MAIN APP HOME WORKSPACE
                         composable("main") {
-                            MainScreen(viewModel = viewModel)
+                            MainScreen(viewModel = sharedViewModel)
                         }
                     }
                 }
             }
         }
     }
-}
 
-@Composable
-private fun MaterialThemeColor() = androidx.compose.material3.MaterialTheme.colorScheme.background
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        handleIncomingIntent(intent)
+    }
+
+    private fun handleIncomingIntent(intent: Intent?) {
+        if (intent == null) return
+        when (intent.action) {
+            Intent.ACTION_SEND -> {
+                if (intent.type?.startsWith("image/") == true) {
+                    val uri: Uri? = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                        intent.getParcelableExtra(Intent.EXTRA_STREAM, Uri::class.java)
+                    } else {
+                        @Suppress("DEPRECATION")
+                        intent.getParcelableExtra(Intent.EXTRA_STREAM)
+                    }
+                    if (uri != null) {
+                        sharedViewModel.setIncomingSharedImage(uri)
+                    }
+                }
+            }
+            "com.kimqr.vktqz.ACTION_SCAN" -> sharedViewModel.requestTab(0)
+            "com.kimqr.vktqz.ACTION_CREATE" -> sharedViewModel.requestTab(1)
+            "com.kimqr.vktqz.ACTION_SCAN_IMAGE" -> sharedViewModel.triggerGalleryFromShortcut()
+            "com.kimqr.vktqz.ACTION_HISTORY" -> sharedViewModel.requestTab(2)
+        }
+    }
+}

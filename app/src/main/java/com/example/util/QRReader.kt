@@ -2,158 +2,247 @@ package com.example.util
 
 import android.content.Context
 import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.graphics.Matrix
+import android.media.Image
 import android.net.Uri
 import androidx.camera.core.ImageProxy
+import androidx.exifinterface.media.ExifInterface
 import com.google.zxing.BarcodeFormat
 import com.google.zxing.BinaryBitmap
 import com.google.zxing.DecodeHintType
+import com.google.zxing.LuminanceSource
 import com.google.zxing.MultiFormatReader
 import com.google.zxing.PlanarYUVLuminanceSource
 import com.google.zxing.RGBLuminanceSource
+import com.google.zxing.Result
+import com.google.zxing.common.GlobalHistogramBinarizer
 import com.google.zxing.common.HybridBinarizer
-import java.nio.ByteBuffer
+import com.google.zxing.multi.GenericMultipleBarcodeReader
+import kotlin.math.max
+import kotlin.math.min
 
-data class ScanResultData(val content: String, val format: String)
+data class ScanPoint(val x: Float, val y: Float)
+
+data class ScanResultData(
+    val content: String,
+    val format: String,
+    val boundingPoints: List<ScanPoint> = emptyList(),
+    val frameWidth: Int = 0,
+    val frameHeight: Int = 0
+)
+
+sealed class ImageDecodeOutcome {
+    data class Success(val results: List<ScanResultData>) : ImageDecodeOutcome()
+    data object NoCodeFound : ImageDecodeOutcome()
+    data object UnreadableFile : ImageDecodeOutcome()
+}
 
 object QRReader {
+
+    val SUPPORTED_FORMATS: List<BarcodeFormat> = listOf(
+        BarcodeFormat.QR_CODE,
+        BarcodeFormat.EAN_13,
+        BarcodeFormat.EAN_8,
+        BarcodeFormat.UPC_A,
+        BarcodeFormat.UPC_E,
+        BarcodeFormat.CODE_39,
+        BarcodeFormat.CODE_93,
+        BarcodeFormat.CODE_128,
+        BarcodeFormat.ITF,
+        BarcodeFormat.CODABAR,
+        BarcodeFormat.DATA_MATRIX,
+        BarcodeFormat.PDF_417,
+        BarcodeFormat.AZTEC
+    )
 
     private fun getNewReader(): MultiFormatReader {
         return MultiFormatReader().apply {
             val hints = HashMap<DecodeHintType, Any>()
-            // Enlist major 1D codes and QR code for automatic scanning.
-            hints[DecodeHintType.POSSIBLE_FORMATS] = listOf(
-                BarcodeFormat.QR_CODE,
-                BarcodeFormat.CODE_128,
-                BarcodeFormat.CODE_39,
-                BarcodeFormat.EAN_13,
-                BarcodeFormat.UPC_A,
-                BarcodeFormat.UPC_E,
-                BarcodeFormat.CODABAR,
-                BarcodeFormat.ITF
-            )
+            hints[DecodeHintType.POSSIBLE_FORMATS] = SUPPORTED_FORMATS
             hints[DecodeHintType.TRY_HARDER] = true
+            hints[DecodeHintType.ALSO_INVERTED] = true
             setHints(hints)
         }
     }
 
+    private fun Result.toScanResultData(width: Int, height: Int): ScanResultData {
+        val pts = resultPoints?.mapNotNull { pt ->
+            if (pt != null) ScanPoint(pt.x, pt.y) else null
+        }.orEmpty()
+        return ScanResultData(
+            content = text,
+            format = barcodeFormat.name,
+            boundingPoints = pts,
+            frameWidth = width,
+            frameHeight = height
+        )
+    }
+
     /**
-     * Helper to read image from content URI, resolve EXIF rotation, rotate, and decode.
+     * Reads an image URI, resolves EXIF orientation, and attempts single & multi-code detection.
      */
-    fun decodeBitmapWithRotation(context: Context, uri: Uri): ScanResultData? {
-        var inputStream: java.io.InputStream? = null
-        try {
-            // First pass: retrieve EXIF orientation parameters
-            inputStream = context.contentResolver.openInputStream(uri) ?: return null
-            val exif = androidx.exifinterface.media.ExifInterface(inputStream)
-            val orientation = exif.getAttributeInt(
-                androidx.exifinterface.media.ExifInterface.TAG_ORIENTATION,
-                androidx.exifinterface.media.ExifInterface.ORIENTATION_NORMAL
-            )
-            inputStream.close()
+    fun decodeMultipleFromUri(context: Context, uri: Uri): ImageDecodeOutcome {
+        return try {
+            var orientation = ExifInterface.ORIENTATION_NORMAL
+            context.contentResolver.openInputStream(uri)?.use { stream ->
+                val exif = ExifInterface(stream)
+                orientation = exif.getAttributeInt(
+                    ExifInterface.TAG_ORIENTATION,
+                    ExifInterface.ORIENTATION_NORMAL
+                )
+            } ?: return ImageDecodeOutcome.UnreadableFile
 
-            // Calculate sample size for a max 1200 fraction boundary to avoid OOM and speed up grid processing
-            val maxDim = 1200
-            val options = android.graphics.BitmapFactory.Options().apply {
-                inJustDecodeBounds = true
+            val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+            context.contentResolver.openInputStream(uri)?.use { stream ->
+                BitmapFactory.decodeStream(stream, null, bounds)
+            } ?: return ImageDecodeOutcome.UnreadableFile
+
+            if (bounds.outWidth <= 0 || bounds.outHeight <= 0) {
+                return ImageDecodeOutcome.UnreadableFile
             }
-            inputStream = context.contentResolver.openInputStream(uri) ?: return null
-            android.graphics.BitmapFactory.decodeStream(inputStream, null, options)
-            inputStream.close()
 
+            val maxDim = 1600
             var inSampleSize = 1
-            val largestDim = Math.max(options.outWidth, options.outHeight)
+            val largestDim = max(bounds.outWidth, bounds.outHeight)
             while (largestDim / inSampleSize > maxDim) {
                 inSampleSize *= 2
             }
 
-            options.inJustDecodeBounds = false
-            options.inSampleSize = inSampleSize
-
-            // Second pass: decode Bitmap with optimized size
-            inputStream = context.contentResolver.openInputStream(uri) ?: return null
-            val bitmap = android.graphics.BitmapFactory.decodeStream(inputStream, null, options)
-            inputStream.close()
-
-            if (bitmap == null) return null
+            val decodeOpts = BitmapFactory.Options().apply {
+                this.inSampleSize = inSampleSize
+                inPreferredConfig = Bitmap.Config.ARGB_8888
+            }
+            val bitmap = context.contentResolver.openInputStream(uri)?.use { stream ->
+                BitmapFactory.decodeStream(stream, null, decodeOpts)
+            } ?: return ImageDecodeOutcome.UnreadableFile
 
             val rotatedBitmap = when (orientation) {
-                androidx.exifinterface.media.ExifInterface.ORIENTATION_ROTATE_90 -> rotateBitmap(bitmap, 90f)
-                androidx.exifinterface.media.ExifInterface.ORIENTATION_ROTATE_180 -> rotateBitmap(bitmap, 180f)
-                androidx.exifinterface.media.ExifInterface.ORIENTATION_ROTATE_270 -> rotateBitmap(bitmap, 270f)
+                ExifInterface.ORIENTATION_ROTATE_90 -> rotateBitmap(bitmap, 90f)
+                ExifInterface.ORIENTATION_ROTATE_180 -> rotateBitmap(bitmap, 180f)
+                ExifInterface.ORIENTATION_ROTATE_270 -> rotateBitmap(bitmap, 270f)
                 else -> null
             }
 
-            val finalBitmap = rotatedBitmap ?: bitmap
-            val result = decodeBitmap(finalBitmap)
+            val working = rotatedBitmap ?: bitmap
+            val results = decodeMultipleFromBitmap(working)
 
             if (rotatedBitmap != null && rotatedBitmap != bitmap) {
                 rotatedBitmap.recycle()
             }
             bitmap.recycle()
-            return result
+
+            if (results.isEmpty()) ImageDecodeOutcome.NoCodeFound else ImageDecodeOutcome.Success(results)
+        } catch (e: SecurityException) {
+            ImageDecodeOutcome.UnreadableFile
         } catch (e: Exception) {
             e.printStackTrace()
-            return null
-        } finally {
-            try { inputStream?.close() } catch (e: Exception) {}
+            ImageDecodeOutcome.UnreadableFile
         }
     }
 
     /**
-     * Decodes a code image from an Android Bitmap
+     * Backward-compatible single-result URI decoder.
      */
-    fun decodeBitmap(bitmap: Bitmap): ScanResultData? {
-        // Step 1: Try decoding with the original image first
-        var resultText = decodeWithBinarizers(bitmap)
-        if (resultText != null) return resultText
+    fun decodeBitmapWithRotation(context: Context, uri: Uri): ScanResultData? {
+        return when (val outcome = decodeMultipleFromUri(context, uri)) {
+            is ImageDecodeOutcome.Success -> outcome.results.firstOrNull()
+            else -> null
+        }
+    }
 
-        // Step 2: Try with inverted pixels of original image
-        val invertedOriginal = invertBitmapColors(bitmap)
-        if (invertedOriginal != null) {
-            resultText = decodeWithBinarizers(invertedOriginal)
-            invertedOriginal.recycle()
-            if (resultText != null) return resultText
+    /**
+     * Detects one or multiple QR/barcodes from a Bitmap (screenshots, multi-label photos, etc.).
+     */
+    fun decodeMultipleFromBitmap(bitmap: Bitmap): List<ScanResultData> {
+        val found = LinkedHashMap<String, ScanResultData>()
+
+        fun addResults(list: List<ScanResultData>) {
+            for (item in list) {
+                val key = "${item.format}::${item.content}"
+                if (!found.containsKey(key)) {
+                    found[key] = item
+                }
+            }
         }
 
-        // Step 3: Resize image to max 1024px width/height for better grid recognition
+        // 1. Direct multi-barcode pass at full working resolution
+        addResults(decodeMultiWithBinarizers(bitmap))
+
+        // 2. Inverted color pass for light-on-dark codes
+        if (found.isEmpty()) {
+            invertBitmapColors(bitmap)?.let { inverted ->
+                addResults(decodeMultiWithBinarizers(inverted))
+                inverted.recycle()
+            }
+        }
+
+        // 3. Also scan quadrants for screenshots containing multiple distant codes
+        if (bitmap.width >= 500 && bitmap.height >= 500) {
+            val regions = listOf(
+                Triple(0, 0, bitmap.width / 2),
+                Triple(bitmap.width / 2, 0, bitmap.width - bitmap.width / 2),
+                Triple(0, bitmap.height / 2, bitmap.width / 2),
+                Triple(bitmap.width / 2, bitmap.height / 2, bitmap.width - bitmap.width / 2)
+            )
+            regions.forEachIndexed { idx, (x, _, w) ->
+                val y = if (idx < 2) 0 else bitmap.height / 2
+                val h = if (idx < 2) bitmap.height / 2 else bitmap.height - bitmap.height / 2
+                if (w > 80 && h > 80) {
+                    try {
+                        val crop = Bitmap.createBitmap(bitmap, x, y, w, h)
+                        addResults(decodeMultiWithBinarizers(crop))
+                        crop.recycle()
+                    } catch (_: Exception) {
+                    }
+                }
+            }
+        }
+
+        if (found.isNotEmpty()) {
+            return found.values.toList()
+        }
+
+        // 4. Fallback scaled/rotated single-code passes for small, blurry, or tilted codes
+        decodeBitmap(bitmap)?.let { addResults(listOf(it)) }
+        return found.values.toList()
+    }
+
+    /**
+     * Decodes a single code from a Bitmap with scale, rotation, and inversion fallbacks.
+     */
+    fun decodeBitmap(bitmap: Bitmap): ScanResultData? {
+        decodeSingleWithBinarizers(bitmap)?.let { return it }
+
+        invertBitmapColors(bitmap)?.let { invertedOriginal ->
+            val res = decodeSingleWithBinarizers(invertedOriginal)
+            invertedOriginal.recycle()
+            if (res != null) return res
+        }
+
         val scaled1024 = resizeBitmap(bitmap, 1024)
         if (scaled1024 != null) {
-            resultText = decodeWithBinarizers(scaled1024)
-            if (resultText != null) {
+            decodeSingleWithBinarizers(scaled1024)?.let {
                 scaled1024.recycle()
-                return resultText
+                return it
             }
 
-            // Inverted scaled 1024
-            val inverted1024 = invertBitmapColors(scaled1024)
-            if (inverted1024 != null) {
-                resultText = decodeWithBinarizers(inverted1024)
-                inverted1024.recycle()
-                if (resultText != null) {
+            invertBitmapColors(scaled1024)?.let { inv1024 ->
+                val res = decodeSingleWithBinarizers(inv1024)
+                inv1024.recycle()
+                if (res != null) {
                     scaled1024.recycle()
-                    return resultText
+                    return res
                 }
             }
 
-            // Try Rotations (90, 180, 270)
             for (angle in listOf(90f, 180f, 270f)) {
                 val rotated = rotateBitmap(scaled1024, angle)
                 if (rotated != null) {
-                    resultText = decodeWithBinarizers(rotated)
-                    if (resultText != null) {
+                    decodeSingleWithBinarizers(rotated)?.let {
                         rotated.recycle()
                         scaled1024.recycle()
-                        return resultText
-                    }
-                    val invertedRotated = invertBitmapColors(rotated)
-                    if (invertedRotated != null) {
-                        resultText = decodeWithBinarizers(invertedRotated)
-                        invertedRotated.recycle()
-                        if (resultText != null) {
-                            rotated.recycle()
-                            scaled1024.recycle()
-                            return resultText
-                        }
+                        return it
                     }
                     rotated.recycle()
                 }
@@ -161,39 +250,182 @@ object QRReader {
             scaled1024.recycle()
         }
 
-        // Step 4: Try with a smaller dimension (max 600px) which helps with minor blurs/defocus
         val scaled600 = resizeBitmap(bitmap, 600)
         if (scaled600 != null) {
-            resultText = decodeWithBinarizers(scaled600)
-            if (resultText != null) {
-                scaled600.recycle()
-                return resultText
-            }
+            val res = decodeSingleWithBinarizers(scaled600)
             scaled600.recycle()
+            if (res != null) return res
         }
 
         return null
+    }
+
+    private fun decodeMultiWithBinarizers(bitmap: Bitmap): List<ScanResultData> {
+        val width = bitmap.width
+        val height = bitmap.height
+        val pixels = IntArray(width * height)
+        bitmap.getPixels(pixels, 0, width, 0, 0, width, height)
+        val source = RGBLuminanceSource(width, height, pixels)
+        val results = mutableListOf<ScanResultData>()
+        val hints = HashMap<DecodeHintType, Any>().apply {
+            put(DecodeHintType.POSSIBLE_FORMATS, SUPPORTED_FORMATS)
+            put(DecodeHintType.TRY_HARDER, true)
+            put(DecodeHintType.ALSO_INVERTED, true)
+        }
+
+        val reader = getNewReader()
+        val multiReader = GenericMultipleBarcodeReader(reader)
+        try {
+            val decoded = multiReader.decodeMultiple(BinaryBitmap(HybridBinarizer(source)), hints)
+            decoded?.forEach { results.add(it.toScanResultData(width, height)) }
+        } catch (_: Exception) {
+        } finally {
+            reader.reset()
+        }
+
+        if (results.isEmpty()) {
+            try {
+                val decoded = multiReader.decodeMultiple(BinaryBitmap(GlobalHistogramBinarizer(source)), hints)
+                decoded?.forEach { results.add(it.toScanResultData(width, height)) }
+            } catch (_: Exception) {
+            } finally {
+                reader.reset()
+            }
+        }
+        return results
+    }
+
+    private fun decodeSingleWithBinarizers(bitmap: Bitmap): ScanResultData? {
+        val width = bitmap.width
+        val height = bitmap.height
+        val pixels = IntArray(width * height)
+        bitmap.getPixels(pixels, 0, width, 0, 0, width, height)
+        val source = RGBLuminanceSource(width, height, pixels)
+        return decodeLuminanceSource(source, width, height)
+    }
+
+    private fun decodeLuminanceSource(
+        source: LuminanceSource,
+        width: Int,
+        height: Int
+    ): ScanResultData? {
+        val localReader = getNewReader()
+        try {
+            val result = localReader.decodeWithState(BinaryBitmap(HybridBinarizer(source)))
+            return result.toScanResultData(width, height)
+        } catch (_: Exception) {
+        } finally {
+            localReader.reset()
+        }
+
+        try {
+            val result = localReader.decodeWithState(BinaryBitmap(GlobalHistogramBinarizer(source)))
+            return result.toScanResultData(width, height)
+        } catch (_: Exception) {
+        } finally {
+            localReader.reset()
+        }
+
+        return null
+    }
+
+    /**
+     * Decodes a code in real-time from a CameraX ImageProxy with low-light & inverted fallbacks.
+     */
+    fun decodeImageProxy(imageProxy: ImageProxy, frameCounter: Long = 0L): ScanResultData? {
+        val image = imageProxy.image ?: return null
+        return try {
+            val width = imageProxy.width
+            val height = imageProxy.height
+            val rotation = imageProxy.imageInfo.rotationDegrees
+
+            val coherentY = getCoherentYData(image, width, height)
+
+            var finalWidth = width
+            var finalHeight = height
+            var finalBytes = coherentY
+
+            when (rotation) {
+                90 -> {
+                    finalBytes = rotateYUV90(coherentY, width, height)
+                    finalWidth = height
+                    finalHeight = width
+                }
+                180 -> {
+                    finalBytes = rotateYUV180(coherentY)
+                }
+                270 -> {
+                    finalBytes = rotateYUV270(coherentY, width, height)
+                    finalWidth = height
+                    finalHeight = width
+                }
+            }
+
+            val rotatedSource = PlanarYUVLuminanceSource(
+                finalBytes, finalWidth, finalHeight,
+                0, 0, finalWidth, finalHeight,
+                false
+            )
+            decodeLuminanceSource(rotatedSource, finalWidth, finalHeight)?.let { return it }
+
+            // Every 3rd frame try inverted luminance for light-on-dark codes (menus/screens)
+            if (frameCounter % 3L == 0L) {
+                decodeLuminanceSource(rotatedSource.invert(), finalWidth, finalHeight)?.let { return it }
+            }
+
+            // Try centered cropped zone for small/distant codes
+            if (frameCounter % 2L == 1L && finalWidth > 200 && finalHeight > 200) {
+                val cropW = (finalWidth * 0.6f).toInt()
+                val cropH = (finalHeight * 0.6f).toInt()
+                val cropX = (finalWidth - cropW) / 2
+                val cropY = (finalHeight - cropH) / 2
+                val centerSource = PlanarYUVLuminanceSource(
+                    finalBytes, finalWidth, finalHeight,
+                    cropX, cropY, cropW, cropH,
+                    false
+                )
+                decodeLuminanceSource(centerSource, finalWidth, finalHeight)?.let { res ->
+                    val shiftedPts = res.boundingPoints.map { ScanPoint(it.x + cropX, it.y + cropY) }
+                    return res.copy(boundingPoints = shiftedPts)
+                }
+            }
+
+            // Unrotated fallback if sensor rotation didn't align with barcode orientation
+            if (rotation != 0) {
+                val rawSource = PlanarYUVLuminanceSource(
+                    coherentY, width, height,
+                    0, 0, width, height,
+                    false
+                )
+                decodeLuminanceSource(rawSource, width, height)?.let { return it }
+            }
+
+            null
+        } catch (e: Exception) {
+            e.printStackTrace()
+            null
+        }
     }
 
     private fun resizeBitmap(src: Bitmap, maxDimension: Int): Bitmap? {
         if (src.width <= maxDimension && src.height <= maxDimension) {
             return src.copy(src.config ?: Bitmap.Config.ARGB_8888, true)
         }
-        val scale = maxDimension.toFloat() / Math.max(src.width, src.height)
-        val newWidth = (src.width * scale).toInt()
-        val newHeight = (src.height * scale).toInt()
+        val scale = maxDimension.toFloat() / max(src.width, src.height)
+        val newWidth = (src.width * scale).toInt().coerceAtLeast(1)
+        val newHeight = (src.height * scale).toInt().coerceAtLeast(1)
         return try {
             Bitmap.createScaledBitmap(src, newWidth, newHeight, true)
-        } catch (e: Exception) {
+        } catch (_: Exception) {
             null
         }
     }
 
     private fun rotateBitmap(source: Bitmap, angle: Float): Bitmap? {
         return try {
-            val matrix = android.graphics.Matrix().apply { postRotate(angle) }
+            val matrix = Matrix().apply { postRotate(angle) }
             Bitmap.createBitmap(source, 0, 0, source.width, source.height, matrix, true)
-        } catch (e: Exception) {
+        } catch (_: Exception) {
             null
         }
     }
@@ -215,135 +447,12 @@ object QRReader {
             val inverted = Bitmap.createBitmap(width, height, src.config ?: Bitmap.Config.ARGB_8888)
             inverted.setPixels(pixels, 0, width, 0, 0, width, height)
             inverted
-        } catch (e: Exception) {
+        } catch (_: Exception) {
             null
         }
     }
 
-    private fun decodeWithBinarizers(bitmap: Bitmap): ScanResultData? {
-        val width = bitmap.width
-        val height = bitmap.height
-        val pixels = IntArray(width * height)
-        bitmap.getPixels(pixels, 0, width, 0, 0, width, height)
-        val source = RGBLuminanceSource(width, height, pixels)
-        val localReader = getNewReader()
-
-        // Try 1: HybridBinarizer
-        try {
-            val binaryBitmap = BinaryBitmap(HybridBinarizer(source))
-            val result = localReader.decodeWithState(binaryBitmap)
-            return ScanResultData(result.text, result.barcodeFormat.name)
-        } catch (e: Exception) {
-            // Ignore
-        } finally {
-            localReader.reset()
-        }
-
-        // Try 2: GlobalHistogramBinarizer
-        try {
-            val binaryBitmap = BinaryBitmap(com.google.zxing.common.GlobalHistogramBinarizer(source))
-            val result = localReader.decodeWithState(binaryBitmap)
-            return ScanResultData(result.text, result.barcodeFormat.name)
-        } catch (e: Exception) {
-            // Ignore
-        } finally {
-            localReader.reset()
-        }
-
-        return null
-    }
-
-    /**
-     * Decodes a code in real-time from a CameraX ImageProxy
-     */
-    fun decodeImageProxy(imageProxy: ImageProxy): ScanResultData? {
-        val image = imageProxy.image ?: return null
-        val localReader = getNewReader()
-        try {
-            val width = imageProxy.width
-            val height = imageProxy.height
-            val rotation = imageProxy.imageInfo.rotationDegrees
-
-            // Step 1: Extract Y channel data safely (dismiss rowStride padding)
-            val coherentY = getCoherentYData(image, width, height)
-
-            // Step 2: Rotate according to camera sensor rotation degrees
-            var finalWidth = width
-            var finalHeight = height
-            var finalBytes = coherentY
-
-            when (rotation) {
-                90 -> {
-                    finalBytes = rotateYUV90(coherentY, width, height)
-                    finalWidth = height
-                    finalHeight = width
-                }
-                180 -> {
-                    finalBytes = rotateYUV180(coherentY, width, height)
-                }
-                270 -> {
-                    finalBytes = rotateYUV270(coherentY, width, height)
-                    finalWidth = height
-                    finalHeight = width
-                }
-            }
-
-            // Step 3: Decode rotated
-            var source = PlanarYUVLuminanceSource(
-                finalBytes, finalWidth, finalHeight,
-                0, 0, finalWidth, finalHeight,
-                false
-            )
-            var binaryBitmap = BinaryBitmap(HybridBinarizer(source))
-            try {
-                val result = localReader.decodeWithState(binaryBitmap)
-                return ScanResultData(result.text, result.barcodeFormat.name)
-            } catch (e: Exception) {
-                // If it fails, let's try with GlobalHistogramBinarizer as fallback
-                try {
-                    val globalBitmap = BinaryBitmap(com.google.zxing.common.GlobalHistogramBinarizer(source))
-                    val result = localReader.decodeWithState(globalBitmap)
-                    return ScanResultData(result.text, result.barcodeFormat.name)
-                } catch (e2: Exception) {
-                    // ignore and try original orientation if rotation was not zero
-                }
-            } finally {
-                localReader.reset()
-            }
-
-            // Step 4: If rotated orientation failed, try original (unrotated) orientation with HybridBinarizer
-            if (rotation != 0) {
-                source = PlanarYUVLuminanceSource(
-                    coherentY, width, height,
-                    0, 0, width, height,
-                    false
-                )
-                binaryBitmap = BinaryBitmap(HybridBinarizer(source))
-                try {
-                    val result = localReader.decodeWithState(binaryBitmap)
-                    return ScanResultData(result.text, result.barcodeFormat.name)
-                } catch (e: Exception) {
-                    // Try GlobalHistogramBinarizer on original
-                    try {
-                        val globalBitmap = BinaryBitmap(com.google.zxing.common.GlobalHistogramBinarizer(source))
-                        val result = localReader.decodeWithState(globalBitmap)
-                        return ScanResultData(result.text, result.barcodeFormat.name)
-                    } catch (e3: Exception) {
-                        // ignore
-                    }
-                } finally {
-                    localReader.reset()
-                }
-            }
-
-            return null
-        } catch (e: Exception) {
-            e.printStackTrace()
-            return null
-        }
-    }
-
-    private fun getCoherentYData(image: android.media.Image, width: Int, height: Int): ByteArray {
+    private fun getCoherentYData(image: Image, width: Int, height: Int): ByteArray {
         val plane = image.planes[0]
         val buffer = plane.buffer
         val rowStride = plane.rowStride
@@ -357,10 +466,10 @@ object QRReader {
         } else {
             val rowBytes = ByteArray(rowStride)
             for (row in 0 until height) {
-                val length = Math.min(rowStride, buffer.remaining())
+                val length = min(rowStride, buffer.remaining())
                 if (length > 0) {
                     buffer.get(rowBytes, 0, length)
-                    val copyLen = Math.min(width, length)
+                    val copyLen = min(width, length)
                     System.arraycopy(rowBytes, 0, bytes, row * width, copyLen)
                 }
             }
@@ -381,7 +490,7 @@ object QRReader {
         return yuv
     }
 
-    private fun rotateYUV180(data: ByteArray, imageWidth: Int, imageHeight: Int): ByteArray {
+    private fun rotateYUV180(data: ByteArray): ByteArray {
         val yuv = ByteArray(data.size)
         val total = data.size
         for (i in 0 until total) {

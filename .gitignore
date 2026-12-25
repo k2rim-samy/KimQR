@@ -16,7 +16,10 @@
 local.properties
 .env
 debug.keystore
-.dart_tool/
-.flutter-plugins
-.flutter-plugins-dependencies
-.packages
+*.jks
+*.keystore
+*.keystore.base64
+release-keystore*
+app/release/
+*.apk
+*.aab

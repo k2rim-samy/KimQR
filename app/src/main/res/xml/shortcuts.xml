@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:shortcutId="scan"
+        android:enabled="true"
+        android:icon="@drawable/ic_kimqr_mark"
+        android:shortcutShortLabel="@string/shortcut_scan_short"
+        android:shortcutLongLabel="@string/shortcut_scan_long">
+        <intent
+            android:action="com.kimqr.vktqz.ACTION_SCAN"
+            android:targetPackage="com.kimqr.vktqz"
+            android:targetClass="com.example.MainActivity" />
+    </shortcut>
+    <shortcut
+        android:shortcutId="create"
+        android:enabled="true"
+        android:icon="@drawable/ic_kimqr_mark"
+        android:shortcutShortLabel="@string/shortcut_create_short"
+        android:shortcutLongLabel="@string/shortcut_create_long">
+        <intent
+            android:action="com.kimqr.vktqz.ACTION_CREATE"
+            android:targetPackage="com.kimqr.vktqz"
+            android:targetClass="com.example.MainActivity" />
+    </shortcut>
+    <shortcut
+        android:shortcutId="scan_image"
+        android:enabled="true"
+        android:icon="@drawable/ic_kimqr_mark"
+        android:shortcutShortLabel="@string/shortcut_image_short"
+        android:shortcutLongLabel="@string/shortcut_image_long">
+        <intent
+            android:action="com.kimqr.vktqz.ACTION_SCAN_IMAGE"
+            android:targetPackage="com.kimqr.vktqz"
+            android:targetClass="com.example.MainActivity" />
+    </shortcut>
+    <shortcut
+        android:shortcutId="history"
+        android:enabled="true"
+        android:icon="@drawable/ic_kimqr_mark"
+        android:shortcutShortLabel="@string/shortcut_history_short"
+        android:shortcutLongLabel="@string/shortcut_history_long">
+        <intent
+            android:action="com.kimqr.vktqz.ACTION_HISTORY"
+            android:targetPackage="com.kimqr.vktqz"
+            android:targetClass="com.example.MainActivity" />
+    </shortcut>
+</shortcuts>

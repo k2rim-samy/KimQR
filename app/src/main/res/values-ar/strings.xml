@@ -1,193 +1,422 @@
 <resources>
-    <string name="app_name">QR Master</string>
+    <string name="app_name">KimQR</string>
+
+    <!-- Navigation -->
     <string name="nav_scan">مسح</string>
     <string name="nav_generate">إنشاء</string>
     <string name="nav_history">السجل</string>
     <string name="nav_settings">الإعدادات</string>
 
-    <!-- Settings localized strings -->
-    <string name="settings_title">الإعدادات العامة</string>
-    <string name="settings_theme_title">تفعيل المظهر الليلي (Dark Mode)</string>
-    <string name="settings_theme_desc">تحويل شاشات التطبيق بالكامل للمظهر الداكن لحماية العين</string>
-    <string name="settings_beep_title">رنين صوت المسح</string>
-    <string name="settings_beep_desc">إصدار رنين لتنبيهك فور قراءة الكود بنجاح</string>
-    <string name="settings_vibrate_title">اهتزاز المسح الضوئي</string>
-    <string name="settings_vibrate_desc">إعلامك بـ اهتزاز خفيف فور قراءة الكود بنجاح</string>
-    <string name="settings_autosave_title">حفظ ممسوحات الكاميرا تلقائياً</string>
-    <string name="settings_autosave_desc">حفظ جميع الأكواد التي تم فحصها تلقائياً في قاعدة البيانات</string>
-    <string name="settings_export_title">دقة وجودة تصدير الأكواد</string>
-    <string name="settings_export_desc">تحديد حجم وجودة الصورة المنتجة للأكواد (عالية، متوسطة، منخفضة)</string>
-    <string name="settings_security_title">عمليات قاعدة البيانات والأمان</string>
-    <string name="settings_passcode_title">حماية التطبيق برمز PIN</string>
-    <string name="settings_passcode_desc_set">التطبيق مؤمن برمز مرور PIN مؤلف من 4 أرقام</string>
-    <string name="settings_passcode_desc_unset">أمن سجل رخص الأكواد الخاصة بك برمز مرور PIN خاص</string>
-    <string name="settings_passcode_btn_enable">تمكين القفل</string>
-    <string name="settings_passcode_btn_disable">إلغاء القفل</string>
-    <string name="settings_clear_history_title">مسح السجل بالكامل وتصفير الذاكرة</string>
-    <string name="settings_clear_history_desc">سيقوم هذا بحذف قائمة الرموز نهائياً من قاعدة البيانات المحفوظة</string>
-    <string name="settings_current_language_title">لغة التطبيق</string>
-    <string name="settings_current_language_desc">تتغير تلقائياً حسب إعدادات لغة جهازك (العربية / English)</string>
-    <string name="settings_onboarding_reset_title">إعادة عرض دليل الترحيب</string>
-    <string name="settings_onboarding_reset_desc">عرض الدليل التعليمي عند فتح التطبيق مجدداً</string>
-    <string name="settings_onboarding_reset_btn">إعادة ضبط</string>
-    <string name="settings_clear_dialog_title">تأكيد مسح الترتيب بالكامل؟</string>
-    <string name="settings_clear_dialog_desc">هل أنت متأكد من رغبتك في تفريغ ومسح السجل بالكامل وقائمة المفضلة نهائياً؟ هذا الإجراء لا يمكن التراجع عنه مستقبلياً.</string>
-    <string name="settings_clear_confirm_btn">مسح الكل نهائياً</string>
-    <string name="settings_dialog_cancel">إلغاء</string>
-    <string name="settings_pin_dialog_title">تعيين قفل رمز PIN</string>
-    <string name="settings_pin_dialog_desc">أدخل رمزاً سرياً مؤلفاً من 4 أرقام لحماية سجلاتك الخاصة:</string>
-    <string name="settings_pin_dialog_btn">تمكين</string>
-    <string name="settings_app_desc">تطبيق محلي متكامل ومشفر للعمل بالكامل دون اتصال بالإنترنت ولحماية فحص الأكواد والبيانات الشخصية والسرية بشكل آمن مئة بالمئة.</string>
-    <string name="settings_gold_version">الإصدار الذهبي المستقر v1.0</string>
+    <!-- Splash & Onboarding -->
+    <string name="splash_tagline">سريع، آمن، ومحلي 100%</string>
+    <string name="btn_skip">تخطي</string>
+    <string name="btn_next">التالي</string>
+    <string name="btn_start_now">ابدأ الآن</string>
+    <string name="onboarding_slide1_title">مسح فوري وذكي</string>
+    <string name="onboarding_slide1_desc">امسح رموز QR والباركود ولقطات الشاشة والصور المشاركة بدقة عالية—حتى في الإضاءة المنخفضة أو المسح المتعدد.</string>
+    <string name="onboarding_slide2_title">استوديو تصميم متكامل</string>
+    <string name="onboarding_slide2_desc">أنشئ روابط، واي فاي، جهات اتصال، أحداث تقويم، حسابات تواصل، وباركود منتجات مع قوالب وشعارات واختبار قراءة فوري.</string>
+    <string name="onboarding_slide3_title">خصوصية محلية بالكامل</string>
+    <string name="onboarding_slide3_desc">بدون حسابات أو إعلانات أو تتبع. كل بياناتك تبقى على جهازك مع قفل بصمة/PIN وحماية ضد الروابط المشبوهة.</string>
 
-    <!-- Scan Tab Strings -->
-    <string name="camera_permission_required_title">مطلوب صلاحية الكاميرا</string>
-    <string name="camera_permission_required_desc">يرجى منح التطبيق الوصول إلى الكاميرا لمسح وقراءة الرموز والباركود تلقائيًا.</string>
-    <string name="camera_permission_grant_btn">السماح بالوصول</string>
-    <string name="scan_instruction">ضع رمز QR أو الباركود داخل المربع للمسح تلقائيًا</string>
-    <string name="gallery_error_toast">فشل قراءة ملف الصورة!</string>
-    <string name="gallery_no_code_toast">لم يتم العثور على أي رمز QR أو باركود في هذه الصورة!</string>
-    <string name="gallery_loading_msg">جاري قراءة الرمز من الصورة…</string>
-    <string name="toast_copied">تم النسخ إلى الحافظة بنجاح!</string>
-    <string name="scan_success_qr">تم العثور على رمز QR بنجاح!</string>
-    <string name="scan_success_barcode">تم مسح الباركود بنجاح!</string>
-    <string name="scan_result_type_qr_label">رمز QR</string>
-    <string name="scan_result_type_barcode_label">باركود (%s)</string>
-    <string name="btn_copy">نسخ</string>
-    <string name="btn_open_link">فتح الرابط</string>
-    <string name="btn_share">مشاركة</string>
-    <string name="share_text_chooser">مشاركة محتوى الرمز</string>
-    <string name="btn_scan_new">مسح رمز جديد</string>
+    <!-- Passcode & Biometric Lock -->
+    <string name="passcode_title">تطبيق KimQR مقفل</string>
+    <string name="passcode_hint">أدخل رمز PIN المكون من 4 أرقام للفتح</string>
+    <string name="passcode_error_msg">رمز غير صحيح، حاول مرة أخرى</string>
+    <string name="passcode_backspace">مسح</string>
+    <string name="btn_unlock_biometric">الفتح بالبصمة أو قفل الجهاز</string>
+    <string name="biometric_prompt_title">فتح KimQR</string>
+    <string name="biometric_prompt_subtitle">تحقق من هويتك للوصول إلى رموزك المحفوظة</string>
+
+    <!-- Shortcuts & Widget -->
+    <string name="shortcut_scan_short">مسح</string>
+    <string name="shortcut_scan_long">مسح QR أو باركود</string>
+    <string name="shortcut_create_short">إنشاء</string>
+    <string name="shortcut_create_long">إنشاء رمز جديد</string>
+    <string name="shortcut_image_short">من صورة</string>
+    <string name="shortcut_image_long">المسح من صورة</string>
+    <string name="shortcut_history_short">السجل</string>
+    <string name="shortcut_history_long">فتح السجل</string>
+    <string name="widget_description">فتح المسح أو الإنشاء في KimQR بسرعة</string>
+    <string name="widget_btn_scan">مسح</string>
+    <string name="widget_btn_create">إنشاء</string>
+
+    <!-- Camera & Image Scanning -->
+    <string name="camera_permission_required_title">مطلوب إذن الكاميرا</string>
+    <string name="camera_permission_required_desc">يستخدم KimQR الكاميرا فقط لمسح رموز QR والباركود محلياً على جهازك دون إرسال أي صور.</string>
+    <string name="camera_permission_grant_btn">السماح بالكاميرا</string>
+    <string name="scan_instruction">ضع رمز QR أو الباركود داخل الإطار للمسح التلقائي</string>
+    <string name="scan_hint_gestures">قرّب بإصبعين للتكبير • المس للتركيز</string>
+    <string name="scan_batch_mode">متعدد</string>
+    <string name="scan_batch_count">تم مسح %d</string>
+    <string name="scan_batch_finish">إنهاء (%d)</string>
+    <string name="scan_batch_title">نتائج المسح المتعدد (%d)</string>
+    <string name="scan_batch_clear">مسح القائمة</string>
+    <string name="scan_privacy_badge">وضع الخصوصية</string>
     <string name="desc_flash_toggle">تبديل الفلاش</string>
-    <string name="desc_gallery_sec">المعرض</string>
-    
-    <!-- Generate Tab Strings -->
-    <string name="gen_tab_qr_custom">رمز QR مخصص</string>
-    <string name="gen_tab_barcode">باركود Barcode</string>
-    <string name="gen_header_qr">إنشاء كود QR مخصص</string>
-    <string name="gen_header_barcode">إنشاء باركود Barcode مخصص</string>
-    
-    <!-- QR Templates Categories -->
+    <string name="desc_switch_camera">تبديل الكاميرا</string>
+    <string name="desc_gallery_sec">مسح من صورة</string>
+    <string name="desc_paste_clipboard">لصق من الحافظة</string>
+    <string name="desc_zoom_toggle">مستوى التقريب</string>
+    <string name="zoom_1x">1x</string>
+    <string name="zoom_2x">2x</string>
+    <string name="gallery_loading_msg">جاري تحليل الصورة…</string>
+    <string name="image_error_title">تعذر قراءة رمز</string>
+    <string name="image_no_code_reason">لم يتم العثور على رمز QR أو باركود واضح في هذه الصورة.</string>
+    <string name="image_unreadable_reason">تعذر فتح ملف الصورة أو أن الملف تالف.</string>
+    <string name="image_error_tips">نصائح: قص الصورة لتكون أقرب للرمز، اختر صورة أكثر وضوحاً وإضاءة، وتجنب الانعكاسات أو الاهتزاز.</string>
+    <string name="btn_try_another_image">اختيار صورة أخرى</string>
+    <string name="btn_dismiss">إغلاق</string>
+    <string name="clipboard_empty_toast">الحافظة فارغة أو لا تحتوي على نص لتحليله</string>
+    <string name="multi_code_picker_title">تم اكتشاف أكثر من رمز</string>
+    <string name="multi_code_picker_desc">اختر الرمز الذي تريد عرضه:</string>
+
+    <!-- Smart Scan Result & Link Protection -->
+    <string name="scan_success_qr">تم التعرف على رمز QR</string>
+    <string name="scan_success_barcode">تم مسح باركود (%s)</string>
+    <string name="scan_result_type_qr_label">رمز QR</string>
+    <string name="scan_result_type_barcode_label">باركود • %s</string>
+    <string name="link_domain_label">النطاق الفعلي للرابط</string>
+    <string name="link_safe_badge">رابط HTTPS قياسي</string>
+    <string name="link_caution_badge">تحقق قبل الفتح</string>
+    <string name="link_danger_badge">تحذير: رابط قد يكون مشبوهاً</string>
+    <string name="link_reason_shortener">يستخدم رابطاً مختصراً يخفي الوجهة النهائية.</string>
+    <string name="link_reason_ip">يستخدم عنوان IP مباشر بدلاً من اسم موقع معروف.</string>
+    <string name="link_reason_homograph">يحتوي على أحرف غير مألوفة أو مشابهة بصرياً لخداع المستخدم.</string>
+    <string name="link_reason_userinfo">يحتوي على رمز @ قد يُستخدم لإخفاء النطاق الحقيقي.</string>
+    <string name="link_reason_subdomain">يحتوي على نطاق فرعي طويل أو مضلل.</string>
+    <string name="link_reason_keywords">يتضمن كلمات مثل تسجيل الدخول أو البنك أو جوائز.</string>
+    <string name="link_reason_http">اتصال HTTP غير مشفر.</string>
+    <string name="link_reason_mismatch">النص الظاهر يختلف عن وجهة الرابط الحقيقية.</string>
+    <string name="link_confirm_dialog_title">هل تريد فتح الرابط الخارجي؟</string>
+    <string name="link_confirm_dialog_desc">يتجه هذا الرابط إلى:\n%s\n\nتأكد من ثقتك بهذا الموقع قبل فتحه في المتصفح.</string>
+    <string name="link_external_check_btn">فحص خارجي</string>
+    <string name="link_external_check_title">فحص الرابط عبر الإنترنت؟</string>
+    <string name="link_external_check_desc">يعمل KimQR دون اتصال بالإنترنت تماماً. إذا وافقت، سيفتح متصفحك خدمة فحص الروابط لهذا الرابط. ألغِ لإبقائه خاصاً.</string>
+    <string name="link_external_check_confirm">فتح الفحص في المتصفح</string>
+
+    <string name="btn_open_link">فتح الرابط</string>
+    <string name="btn_copy">نسخ</string>
+    <string name="btn_share">مشاركة</string>
+    <string name="btn_favorite">المفضلة</string>
+    <string name="btn_recreate_qr">إعادة إنشاء QR</string>
+    <string name="btn_delete">حذف</string>
+    <string name="btn_show_raw">النص الخام</string>
+    <string name="btn_hide_raw">إخفاء النص</string>
+    <string name="btn_scan_new">مسح رمز آخر</string>
+    <string name="btn_connect_wifi">اتصال بالشبكة</string>
+    <string name="btn_copy_password">نسخ كلمة المرور</string>
+    <string name="btn_reveal_secret">إظهار</string>
+    <string name="btn_hide_secret">إخفاء</string>
+    <string name="btn_save_contact">حفظ جهة الاتصال</string>
+    <string name="btn_call_phone">اتصال</string>
+    <string name="btn_send_email">إرسال بريد</string>
+    <string name="btn_send_sms">إرسال رسالة</string>
+    <string name="btn_open_map">فتح الخريطة</string>
+    <string name="btn_add_calendar">إضافة للتقويم</string>
+    <string name="btn_search_web">بحث</string>
+    <string name="toast_copied">تم النسخ إلى الحافظة</string>
+    <string name="toast_password_copied">تم نسخ كلمة المرور</string>
+    <string name="share_text_chooser">مشاركة محتوى الرمز</string>
+    <string name="no_app_for_action">لا يوجد تطبيق متاح لتنفيذ هذا الإجراء</string>
+
+    <!-- Wi-Fi / Contact / Calendar / Product details -->
+    <string name="wifi_label_network">اسم الشبكة (SSID)</string>
+    <string name="wifi_label_security">الأمان</string>
+    <string name="wifi_label_password">كلمة المرور</string>
+    <string name="wifi_open_network">شبكة مفتوحة</string>
+    <string name="wifi_invalid_qr">بيانات شبكة Wi-Fi غير صالحة</string>
+    <string name="wifi_password_too_short">كلمة مرور Wi-Fi يجب أن تكون 8 أحرف على الأقل</string>
+    <string name="wifi_suggestion_added">تمت إضافة الشبكة %s. راجع إعدادات Wi-Fi للاتصال.</string>
+    <string name="wifi_suggestion_failed">تعذرت إضافة شبكة Wi-Fi (رمز %d)</string>
+    <string name="wifi_connecting">جاري الاتصال بشبكة %s…</string>
+    <string name="wifi_configure_failed">فشل إعداد شبكة Wi-Fi</string>
+    <string name="wifi_error_generic">خطأ Wi-Fi: %s</string>
+    <string name="label_contact_name">الاسم</string>
+    <string name="label_contact_phone">الهاتف</string>
+    <string name="label_contact_email">البريد</string>
+    <string name="label_contact_org">الشركة</string>
+    <string name="label_event_title">الحدث</string>
+    <string name="label_event_time">الموعد</string>
+    <string name="label_event_location">المكان</string>
+    <string name="label_barcode_number">رقم الباركود</string>
+    <string name="label_barcode_format">الصيغة</string>
+
+    <!-- Create Tab -->
+    <string name="gen_tab_qr_custom">استوديو QR</string>
+    <string name="gen_tab_barcode">باركود</string>
+    <string name="gen_header_qr">إنشاء رمز QR</string>
+    <string name="gen_header_barcode">إنشاء باركود</string>
+
+    <!-- QR Categories -->
     <string name="cat_url">رابط</string>
     <string name="cat_text">نص</string>
     <string name="cat_wifi">واي فاي</string>
+    <string name="cat_contact">جهة اتصال</string>
     <string name="cat_phone">هاتف</string>
     <string name="cat_sms">رسالة SMS</string>
-    <string name="cat_email">إيميل</string>
-    <string name="cat_contact">اتصال</string>
+    <string name="cat_email">بريد إلكتروني</string>
     <string name="cat_location">موقع</string>
-    
-    <!-- Input Placeholders -->
-    <string name="input_url">أدخل رابط موقع الويب</string>
-    <string name="input_text">أدخل النص المراد تشفيره</string>
-    <string name="input_wifi_ssid">اسم شبكة WiFi (SSID)</string>
+    <string name="cat_calendar">حدث</string>
+    <string name="cat_whatsapp">واتساب</string>
+    <string name="cat_telegram">تليجرام</string>
+    <string name="cat_instagram">إنستجرام</string>
+    <string name="cat_facebook">فيسبوك</string>
+    <string name="cat_youtube">يوتيوب</string>
+    <string name="cat_tiktok">تيك توك</string>
+    <string name="cat_x">إكس (X)</string>
+    <string name="cat_linkedin">لينكدإن</string>
+
+    <!-- Creator Input Labels -->
+    <string name="input_url">رابط الموقع (https://…)</string>
+    <string name="input_text">النص المراد تحويله</string>
+    <string name="input_wifi_ssid">اسم شبكة Wi-Fi (SSID)</string>
     <string name="input_wifi_pass">كلمة المرور</string>
-    <string name="input_phone">رقم الهاتف (مع رمز الدولة)</string>
+    <string name="wifi_hidden_toggle">شبكة مخفية</string>
+    <string name="input_phone">رقم الهاتف (+رمز الدولة)</string>
     <string name="input_sms_phone">رقم المستلم</string>
-    <string name="input_sms_body">مضمون الرسالة</string>
-    <string name="input_email_addr">البريد الإلكتروني للوجهة</string>
-    <string name="input_email_subject">موضوع الرسالة</string>
-    <string name="input_email_body">مضمون البريد الإلكتروني</string>
+    <string name="input_sms_body">نص الرسالة</string>
+    <string name="input_email_addr">البريد الإلكتروني</string>
+    <string name="input_email_subject">الموضوع (اختياري)</string>
+    <string name="input_email_body">محتوى الرسالة (اختياري)</string>
     <string name="input_vcard_name">الاسم الكامل</string>
-    <string name="input_vcard_phone">الهاتف الرئيسي</string>
+    <string name="input_vcard_phone">رقم الهاتف</string>
     <string name="input_vcard_email">البريد الإلكتروني</string>
-    <string name="input_vcard_org">الشركة / المنظمة</string>
-    <string name="input_loc_lat">خط العرض (Latitude)</string>
-    <string name="input_loc_lon">خط الطول (Longitude)</string>
-    <string name="preview_placeholder">اكتب شيئًا للمعاينة…</string>
-    
-    <!-- QR Customization Design Labels -->
-    <string name="custom_features_header">ميزات تخصيص الـ QR الاحترافية</string>
-    <string name="custom_gradient_toggle">استخدام تدرج لوني مجسم</string>
-    <string name="custom_primary_color">اختر اللون الرئيسي للرمز</string>
-    <string name="custom_secondary_color">اختر لون التدرج الثانوي</string>
-    <string name="custom_style_dots">شكل النقاط الداخلي (المصفوفة)</string>
+    <string name="input_vcard_org">الشركة / المؤسسة</string>
+    <string name="input_vcard_title">المسمى الوظيفي</string>
+    <string name="input_vcard_url">الموقع الإلكتروني</string>
+    <string name="input_loc_lat">خط العرض (مثل 30.0444)</string>
+    <string name="input_loc_lon">خط الطول (مثل 31.2357)</string>
+    <string name="input_event_title">عنوان الحدث</string>
+    <string name="input_event_start">البداية (YYYY-MM-DD HH:MM)</string>
+    <string name="input_event_end">النهاية (YYYY-MM-DD HH:MM)</string>
+    <string name="input_event_location">المكان (اختياري)</string>
+    <string name="input_event_desc">ملاحظات (اختياري)</string>
+    <string name="input_wa_phone">رقم واتساب (مع رمز الدولة)</string>
+    <string name="input_wa_message">رسالة تلقائية (اختياري)</string>
+    <string name="input_social_handle">اسم المستخدم (@username) أو رابط الحساب الكامل</string>
+    <string name="validation_invalid_fields">يرجى إدخال الحقول المطلوبة بشكل صحيح.</string>
+    <string name="preview_placeholder">أدخل البيانات أعلاه للمعاينة الفورية</string>
+
+    <!-- Customization & Templates -->
+    <string name="custom_templates_label">قوالب جاهزة</string>
+    <string name="custom_my_templates_label">قوالبي المحفوظة</string>
+    <string name="btn_save_template">حفظ كقالب</string>
+    <string name="dialog_save_template_title">حفظ قالب التصميم</string>
+    <string name="dialog_save_template_hint">اسم القالب</string>
+    <string name="toast_template_saved">تم حفظ قالب التصميم</string>
+    <string name="tpl_minimal">بسيط</string>
+    <string name="tpl_dark">داكن</string>
+    <string name="tpl_colorful">ملون</string>
+    <string name="tpl_business">أعمال</string>
+    <string name="tpl_restaurant">مطعم</string>
+    <string name="tpl_wifi">واي فاي</string>
+    <string name="tpl_event">فعالية</string>
+
+    <string name="custom_features_header">تخصيص المظهر والشعار</string>
+    <string name="custom_gradient_toggle">ألوان متدرجة</string>
+    <string name="custom_primary_color">اللون الرئيسي للرمز</string>
+    <string name="custom_secondary_color">اللون الثانوي للتدرج</string>
+    <string name="custom_bg_color">لون الخلفية</string>
+    <string name="custom_style_dots">شكل النقاط</string>
     <string name="custom_style_sq">مربعات</string>
-    <string name="custom_style_dt">نقاط دائرية</string>
-    <string name="custom_style_rd">حواف مستديرة</string>
-    <string name="custom_eye_style_label">تصميم عيون زوايا رمز الـ QR</string>
-    <string name="custom_eye_sq">مربع هندسي</string>
-    <string name="custom_eye_ci">دائري ناعم</string>
-    <string name="custom_eye_rd">منحني كلاسيكي</string>
-    <string name="custom_logo_label">إضافة شعار مركز الرمز</string>
-    <string name="logo_none">بدون شعار</string>
-    <string name="toast_input_required">الرجاء كتابة محتوى أولاً!</string>
-    
-    <!-- QR Save/Export Actions -->
-    <string name="btn_save_png">حفظ بجودة عالية في المعرض (PNG)</string>
-    <string name="btn_export_pdf">تصدير كملف للطباعة (PDF)</string>
-    <string name="btn_share_direct">مشاركة الرمز مباشرة</string>
-    <string name="btn_save_history">حفظ الكود وتثبيته في السجل</string>
-    
-    <!-- Save Dialog QR/Barcode -->
-    <string name="dialog_save_history_title">تأكيد حفظ الكود في السجل</string>
-    <string name="dialog_save_history_desc">اكتب اسماً مخصصاً لتسهيل البحث والتعرف على هذا الرمز لاحقاً في قائمة السجل الخاص بك:</string>
-    <string name="dialog_save_history_placeholder">الاسم التعريفي (اللقب)</string>
-    <string name="btn_save_download">حفظ وتنزيل</string>
+    <string name="custom_style_dt">نقاط</string>
+    <string name="custom_style_rd">مستدير</string>
+    <string name="custom_style_dm">معين</string>
+    <string name="custom_eye_style_label">شكل عيون الزوايا</string>
+    <string name="custom_eye_sq">مربع</string>
+    <string name="custom_eye_ci">دائري</string>
+    <string name="custom_eye_rd">منحني</string>
+    <string name="custom_eye_lf">ورقة</string>
+    <string name="custom_logo_label">شعار المنتصف</string>
+    <string name="logo_none">بدون</string>
+    <string name="logo_pick_custom">صورة مخصصة</string>
+    <string name="custom_logo_size">حجم الشعار (%d%%)</string>
+    <string name="custom_frame_text_label">نص الإطار أسفل الرمز</string>
+    <string name="custom_frame_text_hint">مثال: امسح هنا، شبكة الضيوف…</string>
+    <string name="custom_quiet_zone">الهامش الآمن (%d وحدات)</string>
+    <string name="custom_export_size">دقة التصدير</string>
+
+    <!-- Readability Audit -->
+    <string name="readability_ok">قابل للمسح ✓ (تباين %.1f:1)</string>
+    <string name="readability_warn">تحذير قابلية القراءة (تباين %.1f:1)</string>
+    <string name="readability_issue_contrast">التباين بين لون الرمز والخلفية ضعيف.</string>
+    <string name="readability_issue_logo">الشعار كبير نسبياً؛ يُفضّل تصغيره قليلاً.</string>
+    <string name="readability_issue_margin">الهامش الآمن ضيق؛ يُفضل 3 وحدات أو أكثر.</string>
+    <string name="readability_issue_decode">فشل اختبار المسح الذاتي؛ عدّل الألوان أو حجم الشعار.</string>
+
+    <!-- Export & Save Actions -->
+    <string name="btn_save_png">حفظ PNG</string>
+    <string name="btn_export_svg">تصدير SVG</string>
+    <string name="btn_export_pdf">تصدير PDF</string>
+    <string name="btn_print_code">طباعة</string>
+    <string name="btn_share_image">مشاركة الصورة</string>
+    <string name="btn_copy_image">نسخ الصورة</string>
+    <string name="btn_save_history">حفظ بالمكتبة</string>
+    <string name="toast_input_required">يرجى إدخال محتوى صالح أولاً</string>
+    <string name="toast_image_saved">تم حفظ الصورة في Pictures/KimQR</string>
+    <string name="toast_svg_saved">تم تصدير ملف SVG بنجاح</string>
+    <string name="toast_pdf_saved">تم حفظ PDF في Downloads/KimQR</string>
+    <string name="toast_pdf_doc_error">تعذر حفظ الملف</string>
+    <string name="toast_image_copied">تم نسخ صورة الرمز للحافظة</string>
+    <string name="toast_saved_library">تم الحفظ في مكتبة KimQR</string>
+
+    <string name="dialog_save_history_title">حفظ في المكتبة</string>
+    <string name="dialog_save_history_desc">أضف اسماً واضحاً وملاحظة اختيارية لهذا الرمز:</string>
+    <string name="dialog_save_history_placeholder">العنوان</string>
+    <string name="dialog_save_note_placeholder">ملاحظة (اختياري)</string>
+    <string name="btn_save_download">حفظ</string>
     <string name="btn_cancel">إلغاء</string>
-    
-    <!-- Barcode Strings Section -->
-    <string name="barcode_content_label">محتوى الرمز وصيغته</string>
-    <string name="input_barcode_content_hint">أدخل نص أو أرقام الباركود</string>
-    <string name="barcode_format_label">تحديد تنسيق وصيغة الباركود</string>
-    <string name="barcode_custom_colors_title">تخصيص ألوان وتصميم الباركود</string>
-    <string name="barcode_color_lines">تلوين خطوط الباركود</string>
-    <string name="barcode_color_bg">تلوين خلفية الباركود</string>
-    <string name="barcode_show_readable_text">إظهار الكود كـ نص مقروء أسفل الأعمدة</string>
-    <string name="barcode_invalid_warning">تحذير: صيغة غير مطابقة للمواصفات!</string>
-    <string name="save_barcode_dialog_title">تأكيد حفظ الباركود</string>
-    <string name="save_barcode_dialog_desc">اكتب اسماً مخصصاً لتسهيل البحث والتعرف على هذا الباركود لاحقاً في قائمة السجل:</string>
-    <string name="toast_qr_saved_pdf">تم حفظ ملف PDF بنجاح!</string>
-    <string name="toast_pdf_doc_error">فشل تصدير ملف الطباعة PDF!</string>
-    <string name="toast_image_saved">تم حفظ الصورة في معرض الصور لجهازك!</string>
-    
-    <!-- Filter Presets Labels -->
+
+    <!-- Duplicate warning -->
+    <string name="duplicate_title">موجود مسبقاً في المكتبة</string>
+    <string name="duplicate_desc">هذا المحتوى محفوظ مسبقاً باسم "%s". هل تريد تحديث وقته أم حفظ نسخة جديدة؟</string>
+    <string name="duplicate_btn_update">تحديث الموجود</string>
+    <string name="duplicate_btn_new">حفظ نسخة جديدة</string>
+
+    <!-- Barcode Creator -->
+    <string name="barcode_content_label">قيمة الباركود</string>
+    <string name="input_barcode_content_hint">أدخل أرقاماً أو نصاً</string>
+    <string name="barcode_format_label">صيغة الباركود</string>
+    <string name="barcode_custom_colors_title">المظهر</string>
+    <string name="barcode_color_lines">لون الخطوط</string>
+    <string name="barcode_color_bg">لون الخلفية</string>
+    <string name="barcode_show_readable_text">إظهار النص المقروء أسفل الخطوط</string>
+    <string name="err_barcode_empty">يرجى إدخال قيمة للباركود.</string>
+    <string name="err_barcode_ascii">يدعم أحرف ASCII الإنجليزية والأرقام فقط.</string>
+    <string name="err_barcode_code39">يدعم الحروف الإنجليزية الكبيرة والأرقام والرموز (- . $ / + %).</string>
+    <string name="err_barcode_ean13">يتطلب 12 أو 13 رقماً فقط.</string>
+    <string name="err_barcode_ean8">يتطلب 7 أو 8 أرقام فقط.</string>
+    <string name="err_barcode_upca">يتطلب 11 أو 12 رقماً فقط.</string>
+    <string name="err_barcode_upce">يتطلب 7 أو 8 أرقام فقط.</string>
+    <string name="err_barcode_digits">هذه الصيغة تقبل الأرقام فقط.</string>
+    <string name="err_barcode_itf">صيغة ITF تتطلب عدداً زوجياً من الأرقام.</string>
+    <string name="err_barcode_codabar">يدعم الأرقام 0–9 والرموز - $ : / . + A–D.</string>
+    <string name="err_barcode_isbn">يتطلب ISBN 10 أو 13 رقماً.</string>
+    <string name="hint_barcode_ready">الصيغة صحيحة • جاهز للمسح</string>
+
+    <!-- History & Library -->
+    <string name="history_header_title">المكتبة والسجل</string>
     <string name="filter_all">الكل</string>
     <string name="filter_scanned">ممسوحة</string>
     <string name="filter_generated">منشأة</string>
     <string name="filter_favorites">المفضلة</string>
-    
-    <!-- History Tab Strings -->
-    <string name="history_header_title">السجل والتاريخ</string>
+    <string name="sort_newest">الأحدث</string>
+    <string name="sort_oldest">الأقدم</string>
+    <string name="sort_name">الاسم (أ–ي)</string>
+    <string name="search_history_placeholder">ابحث بالاسم أو المحتوى أو الملاحظة أو الوسوم…</string>
+    <string name="history_empty_state_title">لا توجد عناصر بعد</string>
+    <string name="history_empty_state_desc">تظهر هنا الرموز الممسوحة والمنشأة المحفوظة في مكتبتك مع دعم البحث والنسخ الاحتياطي محلياً.</string>
+    <string name="stats_total">الكل</string>
+    <string name="stats_scanned">ممسوحة</string>
+    <string name="stats_generated">منشأة</string>
+    <string name="stats_favorites">المفضلة</string>
+    <string name="history_preview_title">تفاصيل الرمز</string>
+    <string name="history_preview_close">إغلاق</string>
+    <string name="reuse_action">تعديل / إعادة إنشاء</string>
+    <string name="edit_item_action">تعديل البيانات</string>
+    <string name="edit_item_title">تعديل العنوان والملاحظة والوسوم</string>
+    <string name="edit_tags_hint">وسوم مفصولة بفاصلة (مثال: عمل، واي فاي)</string>
+    <string name="btn_save_changes">حفظ</string>
+    <string name="copy_text_action">نسخ</string>
+    <string name="share_action">مشاركة</string>
+    <string name="scanned_automatically_footer">ممسوح</string>
+    <string name="generated_locally_footer">مُنشأ</string>
+    <string name="toast_code_loaded_editor">تم تحميل الرمز في تبويب الإنشاء</string>
+    <string name="toast_code_copied_success">تم النسخ إلى الحافظة</string>
+    <string name="desc_pin_item">تثبيت بالأعلى</string>
+    <string name="desc_favorite_item">تبديل المفضلة</string>
+    <string name="desc_delete_item">حذف</string>
     <string name="desc_clear_all">مسح الكل</string>
+    <string name="delete_confirm_title">حذف هذا العنصر؟</string>
+    <string name="delete_confirm_desc">هل تريد حذف "%s" من مكتبتك؟</string>
+    <string name="btn_confirm_delete">حذف</string>
+    <string name="undo_deleted_msg">تم حذف العنصر</string>
+    <string name="btn_undo">تراجع</string>
+    <string name="multi_select_count">تم تحديد %d</string>
+    <string name="btn_select_all">تحديد الكل</string>
     <string name="dialog_clear_all_confirm_title">مسح السجل بالكامل؟</string>
-    <string name="dialog_clear_all_confirm_desc">هل أنت متأكد من رغبتك في تفريغ ومسح السجل بالكامل والمفضلة نهائياً؟ هذا الإجراء لا يمكن التراجع عنه.</string>
-    <string name="dialog_clear_all_confirm_btn">مسح الكل نهائياً</string>
-    <string name="toast_history_clear_success">تم تصفير وإفراغ سجل السيرة بنجاح تام!</string>
-    <string name="search_history_placeholder">ابحث في الرموز المحفوظة…</string>
-    <string name="history_empty_state_title">سجل نظيف فارغ</string>
-    <string name="history_empty_state_desc">لا توجد رموز محفوظة أو عمليات بحث مطابقة. الرموز الممسوحة أو المنشأة مع تمكين الحفظ التلقائي ستظهر هنا.</string>
-    
-    <!-- Onboarding Screen Strings -->
-    <string name="btn_skip">تخطي</string>
-    <string name="btn_next">التالي</string>
-    <string name="btn_start_now">ابدأ الآن</string>
-    <string name="onboarding_slide1_title">مسح سريع واحترافي</string>
-    <string name="onboarding_slide1_desc">امسح جميع أنواع الرموز بدقة وسرعة فائقة باستخدام كاميرا الهاتف أو بفحص الصور من المعرض مباشرة.</string>
-    <string name="onboarding_slide2_title">أكواد بتصميمات مذهلة</string>
-    <string name="onboarding_slide2_desc">أنشئ وخصص أكواد QR الخاصة بك بألوان متدرجة، وأشكال نقاط دائرية، مع إمكانية دمج شعارات المواقع الشهيرة بسهولة.</string>
-    <string name="onboarding_slide3_title">أمان تام وحماية خصوصيتك</string>
-    <string name="onboarding_slide3_desc">احمِ سجلاتك الخاصة ورموزك الهامة برمز مرور PIN مؤمن، مع ميزات تخزين السجلات محليًا للعمل بأمان تام وبدون حاجة للإنترنت.</string>
-    
-    <!-- Passcode App Locked Screen -->
-    <string name="passcode_title">تطبيق مؤمن</string>
-    <string name="passcode_hint">يرجى إدخال رمز المرور للدخول</string>
-    <string name="passcode_error_msg">رمز مرور خاطئ، يرجى المحاولة مجددًا!</string>
+    <string name="dialog_clear_all_confirm_desc">هل تريد حذف جميع الرموز والمفضلة نهائياً؟ لا يمكن التراجع عن هذا الإجراء.</string>
+    <string name="dialog_clear_all_confirm_btn">مسح الكل</string>
+    <string name="toast_history_clear_success">تم مسح السجل</string>
+    <string name="btn_backup_json">تصدير نسخة JSON</string>
+    <string name="btn_import_json">استيراد نسخة JSON</string>
+    <string name="btn_export_csv">تصدير CSV</string>
+    <string name="toast_backup_exported">تم حفظ ملف النسخة الاحتياطية</string>
+    <string name="toast_backup_imported">تم استيراد %1$d رمزاً و %2$d قالباً</string>
+    <string name="toast_backup_error">تعذر قراءة أو كتابة ملف النسخ الاحتياطي</string>
+    <string name="toast_csv_exported">تم تصدير ملف CSV</string>
 
-    <!-- Context descriptions / parsed types -->
-    <string name="type_wifi">شبكة واي فاي: %s</string>
-    <string name="type_email">بريد إلكتروني: %s</string>
-    <string name="type_phone">اتصال هاتف: %s</string>
-    <string name="type_sms">رسالة SMS إلى: %s</string>
-    <string name="type_location">الموقع: %s</string>
+    <!-- Settings & About -->
+    <string name="settings_title">الإعدادات</string>
+    <string name="settings_section_appearance">المظهر واللغة</string>
+    <string name="settings_theme_mode_title">المظهر</string>
+    <string name="theme_system">النظام</string>
+    <string name="theme_light">فاتح</string>
+    <string name="theme_dark">داكن</string>
+    <string name="settings_current_language_title">اللغة</string>
+    <string name="lang_system">النظام</string>
+    <string name="lang_english">English</string>
+    <string name="lang_arabic">العربية</string>
+
+    <string name="settings_section_scanner">الماسح والأمان</string>
+    <string name="settings_beep_title">صوت المسح</string>
+    <string name="settings_beep_desc">إصدار نغمة خفيفة عند قراءة الرمز بنجاح</string>
+    <string name="settings_vibrate_title">اهتزاز المسح</string>
+    <string name="settings_vibrate_desc">اهتزاز لطيف عند اكتشاف الرمز</string>
+    <string name="settings_autosave_title">الحفظ التلقائي للمسح</string>
+    <string name="settings_autosave_desc">حفظ الرموز الممسوحة في السجل تلقائياً</string>
+    <string name="settings_confirm_link_title">التأكيد قبل فتح الروابط</string>
+    <string name="settings_confirm_link_desc">عرض النطاق الحقيقي وفحص الأمان قبل فتح أي رابط</string>
+    <string name="settings_batch_default_title">وضع المسح المتعدد</string>
+    <string name="settings_batch_default_desc">إبقاء الكاميرا مفتوحة لمسح عدة رموز متتالية</string>
+    <string name="settings_privacy_mode_title">وضع الخصوصية</string>
+    <string name="settings_privacy_mode_desc">عدم حفظ الممسوحات وإخفاء كلمات مرور Wi-Fi حتى النقر عليها</string>
+    <string name="settings_export_title">جودة التصدير الافتراضية</string>
+    <string name="settings_export_desc">الدقة المستخدمة عند تصدير صور PNG</string>
+
+    <string name="settings_security_title">الأمان والبيانات</string>
+    <string name="settings_passcode_title">قفل برمز PIN</string>
+    <string name="settings_passcode_desc_set">محمي برمز PIN من 4 أرقام</string>
+    <string name="settings_passcode_desc_unset">طلب رمز PIN من 4 أرقام عند فتح KimQR</string>
+    <string name="settings_passcode_btn_enable">تعيين PIN</string>
+    <string name="settings_passcode_btn_disable">إزالة</string>
+    <string name="settings_biometric_title">القفل بالبصمة / قفل الجهاز</string>
+    <string name="settings_biometric_desc">فتح KimQR باستخدام البصمة أو الوجه أو قفل الشاشة</string>
+    <string name="settings_biometric_unavailable">لا يوجد قفل شاشة أو بصمة مفعّلة على هذا الجهاز</string>
+    <string name="settings_onboarding_reset_title">إعادة عرض دليل الترحيب</string>
+    <string name="settings_onboarding_reset_desc">إظهار شاشة الترحيب عند الفتح القادم</string>
+    <string name="settings_onboarding_reset_btn">إعادة ضبط</string>
+    <string name="settings_clear_history_title">مسح السجل بالكامل</string>
+    <string name="settings_clear_history_desc">حذف جميع الرموز الممسوحة والمنشأة المحفوظة</string>
+    <string name="settings_pin_dialog_title">تعيين رمز PIN من 4 أرقام</string>
+    <string name="settings_pin_dialog_desc">اختر رمز PIN من 4 أرقام لحماية مكتبة KimQR:</string>
+    <string name="settings_pin_dialog_btn">تفعيل القفل</string>
+    <string name="toast_pin_set">تم تفعيل قفل PIN</string>
+    <string name="toast_pin_invalid">أدخل 4 أرقام بالضبط</string>
+    <string name="toast_pin_removed">تمت إزالة قفل PIN</string>
+    <string name="toast_onboarding_reset">سيظهر دليل الترحيب عند التشغيل القادم</string>
+
+    <!-- About & Privacy Policy & Guide -->
+    <string name="about_btn_title">حول KimQR والخصوصية والدليل</string>
+    <string name="about_btn_desc">الإصدار %s • المطور: كريم سامي</string>
+    <string name="about_page_title">حول KimQR</string>
+    <string name="about_developer_label">المطور: Karim Samy (كريم سامي)</string>
+    <string name="about_version_label">الإصدار %1$s (البناء %2$d)</string>
+    <string name="about_privacy_title">سياسة الخصوصية (محلي 100%)</string>
+    <string name="about_privacy_body">تطبيق KimQR خالٍ تماماً من الحسابات والإعلانات والتتبع والخوادم الخارجية. تبقى إطارات الكاميرا والصور والرموز والقوالب والسجل على جهازك فقط. لا تُفتح أي روابط إلا بعد موافقتك الصريحة، ولا يُجرى أي فحص خارجي عبر الإنترنت إلا عبر متصفحك بعد تأكيدك المباشر.</string>
+    <string name="about_guide_title">دليل استخدام KimQR</string>
+    <string name="about_guide_body">1. المسح: وجّه الكاميرا لأي رمز QR أو باركود، أو استخدم المعرض والحافظة أو شارك صورة مباشرة إلى التطبيق.\n2. الأمان: راجع النطاق الحقيقي وتحذيرات الحماية المحلية قبل فتح أي رابط.\n3. الإنشاء: اختر النوع والقالب والألوان والشعار والنص السفلي وتأكد من علامة قابلية المسح، ثم صدّر PNG أو SVG أو PDF أو اطبع.\n4. المكتبة: ابحث وثبّت وأضف ملاحظات ووسوماً وصدّر نسخاً احتياطية JSON أو CSV.</string>
+
+    <!-- Context types -->
+    <string name="type_wifi">واي فاي: %s</string>
+    <string name="type_email">بريد: %s</string>
+    <string name="type_phone">هاتف: %s</string>
+    <string name="type_sms">رسالة: %s</string>
+    <string name="type_location">موقع: %s</string>
     <string name="type_vcard">جهة اتصال: %s</string>
+    <string name="type_calendar">حدث: %s</string>
     <string name="type_url">رابط: %s</string>
     <string name="type_text">نص: %s</string>
     <string name="type_barcode">باركود (%s)</string>
-    <string name="toast_code_loaded_editor">تم تحميل محتوى الرمز في لوحة التعديل!</string>
-    <string name="scanned_automatically_footer">تم مسحه تلقائيًا</string>
-    <string name="generated_locally_footer">مُنشأ ومنسق محليًا</string>
-    <string name="copy_text_action">نسخ النص</string>
-    <string name="toast_code_copied_success">تم نسخ محتوى الرمز!</string>
-    <string name="reuse_action">إعادة استخدام</string>
 </resources>

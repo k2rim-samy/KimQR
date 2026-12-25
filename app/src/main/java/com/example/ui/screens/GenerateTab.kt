@@ -1,1393 +1,969 @@
 package com.example.ui.screens
 
-import android.content.ContentValues
-import android.content.Context
-import android.content.Intent
 import android.graphics.Bitmap
-import android.graphics.pdf.PdfDocument
-import android.net.Uri
-import android.os.Build
-import android.os.Environment
-import android.provider.MediaStore
 import android.widget.Toast
-import androidx.compose.animation.*
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.*
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
+import androidx.compose.material.icons.filled.Bookmark
+import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.ContentCopy
+import androidx.compose.material.icons.filled.Download
+import androidx.compose.material.icons.filled.PictureAsPdf
+import androidx.compose.material.icons.filled.Print
+import androidx.compose.material.icons.filled.Share
+import androidx.compose.material.icons.filled.Warning
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.SegmentedButton
+import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
-import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import androidx.core.content.FileProvider
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
 import com.example.R
 import com.example.ui.GenTabType
 import com.example.ui.QRMasterViewModel
+import com.example.ui.theme.KimQrDisplayFont
+import com.example.ui.theme.SuccessGreen
+import com.example.ui.theme.WarningAmber
 import com.example.util.BarcodeGenerator
+import com.example.util.BarcodeValidationError
+import com.example.util.QRExportHelper
 import com.example.util.QRFormatUtils
-import com.example.util.QRGenerator
-import java.io.File
-import java.io.FileOutputStream
-import java.io.OutputStream
+import com.example.util.ReadabilityIssue
+import com.example.util.ReadabilityReport
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+
+private data class QrCategoryOption(val key: String, val labelRes: Int)
+
+private val QR_CATEGORIES = listOf(
+    QrCategoryOption("URL", R.string.cat_url),
+    QrCategoryOption("TEXT", R.string.cat_text),
+    QrCategoryOption("WIFI", R.string.cat_wifi),
+    QrCategoryOption("VCARD", R.string.cat_contact),
+    QrCategoryOption("CALENDAR", R.string.cat_calendar),
+    QrCategoryOption("PHONE", R.string.cat_phone),
+    QrCategoryOption("SMS", R.string.cat_sms),
+    QrCategoryOption("EMAIL", R.string.cat_email),
+    QrCategoryOption("LOCATION", R.string.cat_location),
+    QrCategoryOption("WHATSAPP", R.string.cat_whatsapp),
+    QrCategoryOption("TELEGRAM", R.string.cat_telegram),
+    QrCategoryOption("INSTAGRAM", R.string.cat_instagram),
+    QrCategoryOption("FACEBOOK", R.string.cat_facebook),
+    QrCategoryOption("YOUTUBE", R.string.cat_youtube),
+    QrCategoryOption("TIKTOK", R.string.cat_tiktok),
+    QrCategoryOption("X", R.string.cat_x),
+    QrCategoryOption("LINKEDIN", R.string.cat_linkedin)
+)
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun GenerateTab(
-    viewModel: QRMasterViewModel,
-    modifier: Modifier = Modifier
-) {
+fun GenerateTab(viewModel: QRMasterViewModel) {
     val context = LocalContext.current
-    val scrollState = rememberScrollState()
+    val scope = rememberCoroutineScope()
 
-    // Tab Type: QR Code vs Barcode
-    val genTabType by viewModel.genTabType.collectAsState()
-
-    // 1. QR Code States from VM
+    val tabType by viewModel.genTabType.collectAsState()
+    val genContent by viewModel.genContent.collectAsState()
     val genType by viewModel.genType.collectAsState()
     val previewBitmap by viewModel.previewBitmap.collectAsState()
-    val primaryColorHex by viewModel.primaryColorHex.collectAsState()
-    val secondaryColorHex by viewModel.secondaryColorHex.collectAsState()
+    val readabilityReport by viewModel.readabilityReport.collectAsState()
+
+    val primaryHex by viewModel.primaryColorHex.collectAsState()
+    val secondaryHex by viewModel.secondaryColorHex.collectAsState()
+    val bgHex by viewModel.backgroundColorHex.collectAsState()
     val isGradient by viewModel.isGradient.collectAsState()
     val qrStyle by viewModel.qrStyle.collectAsState()
-    val eyeStyle by viewModel.eyeStyle.collectAsState()
-    val logoType by viewModel.logoType.collectAsState()
+    val quietZone by viewModel.quietZoneModules.collectAsState()
+    val frameText by viewModel.frameText.collectAsState()
+    val exportSize by viewModel.qrExportQuality.collectAsState()
 
-    // 2. Barcode States from VM
     val barcodeContent by viewModel.barcodeContent.collectAsState()
     val barcodeType by viewModel.barcodeType.collectAsState()
-    val barcodePrimaryColorHex by viewModel.barcodePrimaryColorHex.collectAsState()
-    val barcodeBgColorHex by viewModel.barcodeBgColorHex.collectAsState()
+    val barcodePrimaryHex by viewModel.barcodePrimaryColorHex.collectAsState()
+    val barcodeBgHex by viewModel.barcodeBgColorHex.collectAsState()
     val barcodeShowText by viewModel.barcodeShowText.collectAsState()
-    val barcodePreviewBitmap by viewModel.barcodePreviewBitmap.collectAsState()
+    val barcodeBitmap by viewModel.barcodePreviewBitmap.collectAsState()
+    val pendingDuplicate by viewModel.pendingDuplicateSave.collectAsState()
 
-    // Template Input values for QR
-    var urlInput by remember { mutableStateOf("https://google.com") }
-    var textInput by remember { mutableStateOf("") }
-    var wifiSsid by remember { mutableStateOf("") }
-    var wifiPass by remember { mutableStateOf("") }
-    var wifiSecurity by remember { mutableStateOf("WPA") }
-    var phoneInput by remember { mutableStateOf("") }
-    var smsPhone by remember { mutableStateOf("") }
-    var smsBody by remember { mutableStateOf("") }
-    var emailAddr by remember { mutableStateOf("") }
-    var emailSubject by remember { mutableStateOf("") }
-    var emailBody by remember { mutableStateOf("") }
-    var vcardName by remember { mutableStateOf("") }
-    var vcardPhone by remember { mutableStateOf("") }
-    var vcardEmail by remember { mutableStateOf("") }
-    var vcardOrg by remember { mutableStateOf("") }
-    var vcardTitle by remember { mutableStateOf("") }
-    var vcardUrl by remember { mutableStateOf("") }
-    var locLat by remember { mutableStateOf("") }
-    var locLon by remember { mutableStateOf("") }
-
-    // Save history names dialogs
     var showSaveDialog by remember { mutableStateOf(false) }
     var saveTitle by remember { mutableStateOf("") }
+    var saveNote by remember { mutableStateOf("") }
 
-    var showSaveBarcodeDialog by remember { mutableStateOf(false) }
-    var saveBarcodeTitle by remember { mutableStateOf("") }
-
-    // Auto update content formatted output when inputs of the active template alters
-    LaunchedEffect(
-        genType, urlInput, textInput, wifiSsid, wifiPass, wifiSecurity,
-        phoneInput, smsPhone, smsBody, emailAddr, emailSubject, emailBody,
-        vcardName, vcardPhone, vcardEmail, vcardOrg, vcardTitle, vcardUrl,
-        locLat, locLon
-    ) {
-        val payload = when (genType) {
-            "URL" -> urlInput
-            "TEXT" -> textInput
-            "WIFI" -> QRFormatUtils.formatWiFi(wifiSsid, wifiPass, wifiSecurity)
-            "PHONE" -> QRFormatUtils.formatPhone(phoneInput)
-            "SMS" -> QRFormatUtils.formatSMS(smsPhone, smsBody)
-            "EMAIL" -> QRFormatUtils.formatEmail(emailAddr, emailSubject, emailBody)
-            "VCARD" -> QRFormatUtils.formatvCard(vcardName, vcardPhone, vcardEmail, vcardOrg, vcardTitle, vcardUrl)
-            "LOCATION" -> QRFormatUtils.formatLocation(locLat, locLon)
-            else -> textInput
+    val svgLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.CreateDocument("image/svg+xml")
+    ) { uri ->
+        if (uri != null) {
+            scope.launch {
+                val ok = withContext(Dispatchers.IO) {
+                    val svg = QRExportHelper.generateSvg(
+                        content = genContent,
+                        sizePx = exportSize,
+                        primaryColorHex = primaryHex,
+                        secondaryColorHex = secondaryHex,
+                        backgroundColorHex = bgHex,
+                        isGradient = isGradient,
+                        qrStyle = qrStyle,
+                        quietZoneModules = quietZone,
+                        frameText = frameText
+                    )
+                    QRExportHelper.writeSvgToUri(context, uri, svg)
+                }
+                Toast.makeText(
+                    context,
+                    if (ok) R.string.toast_svg_saved else R.string.toast_pdf_doc_error,
+                    Toast.LENGTH_SHORT
+                ).show()
+            }
         }
-        viewModel.updateGenContent(payload)
     }
 
-    // Available categories for QR
-    val categories = listOf(
-        GenCategory(R.string.cat_url, "URL", Icons.Default.Link),
-        GenCategory(R.string.cat_text, "TEXT", Icons.Default.TextSnippet),
-        GenCategory(R.string.cat_wifi, "WIFI", Icons.Default.Wifi),
-        GenCategory(R.string.cat_phone, "PHONE", Icons.Default.Phone),
-        GenCategory(R.string.cat_sms, "SMS", Icons.Default.Sms),
-        GenCategory(R.string.cat_email, "EMAIL", Icons.Default.Email),
-        GenCategory(R.string.cat_contact, "VCARD", Icons.Default.ContactPage),
-        GenCategory(R.string.cat_location, "LOCATION", Icons.Default.LocationOn)
-    )
+    suspend fun getExportBitmap(): Bitmap? {
+        return if (tabType == GenTabType.QR_CODE) {
+            viewModel.renderHighResForExport()
+        } else {
+            withContext(Dispatchers.Default) {
+                BarcodeGenerator.generate(
+                    content = barcodeContent,
+                    type = barcodeType,
+                    width = 1200,
+                    height = 560,
+                    primaryHex = barcodePrimaryHex,
+                    backgroundHex = barcodeBgHex,
+                    showText = barcodeShowText
+                )
+            }
+        }
+    }
 
-    // Palette presets for custom design colors
-    val colorPresets = listOf(
-        "#000000", // Dark slate black (standard)
-        "#6366F1", // Indigo
-        "#06B6D4", // Cyan
-        "#8B5CF6", // Purple
-        "#10B981", // Emerald Green
-        "#F59E0B", // Amber Gold
-        "#EF4444"  // Crimson Red
-    )
+    val activeContent = if (tabType == GenTabType.QR_CODE) genContent else barcodeContent
+    val activeBitmap = if (tabType == GenTabType.QR_CODE) previewBitmap else barcodeBitmap
 
-    val backgroundPresets = listOf(
-        "#FFFFFF", // Classic white
-        "#F8FAFC", // Slate white
-        "#FFF7ED", // Warm peach/cream
-        "#F0FDF4"  // Mint green transparency
-    )
-
-    // Layout Root Container
-    Column(
-        modifier = modifier
+    BoxWithConstraints(
+        modifier = Modifier
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.background)
-            .verticalScroll(scrollState)
-            .padding(top = 16.dp, bottom = 120.dp) // Cushion nav items overlap
-            .padding(horizontal = 24.dp),
-        horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        
-        // App top tab switcher slider
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(vertical = 12.dp)
-                .clip(RoundedCornerShape(16.dp))
-                .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f))
-                .padding(4.dp)
-        ) {
-            val qrSelected = genTabType == GenTabType.QR_CODE
-            // QR Tab Option
-            Box(
-                modifier = Modifier
-                    .weight(1f)
-                    .clip(RoundedCornerShape(12.dp))
-                    .background(if (qrSelected) MaterialTheme.colorScheme.primary else Color.Transparent)
-                    .clickable { viewModel.setGenTabType(GenTabType.QR_CODE) }
-                    .padding(vertical = 12.dp),
-                contentAlignment = Alignment.Center
-            ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(
-                        imageVector = Icons.Default.QrCode,
-                        contentDescription = null,
-                        tint = if (qrSelected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.size(18.dp)
-                    )
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Text(
-                        text = stringResource(R.string.gen_tab_qr_custom),
-                        color = if (qrSelected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 13.sp
-                    )
+        val isWide = maxWidth >= 720.dp
+
+        val previewAndExports: @Composable () -> Unit = {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                PreviewStageCard(
+                    bitmap = activeBitmap,
+                    isQr = tabType == GenTabType.QR_CODE,
+                    readabilityReport = readabilityReport
+                )
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    Button(
+                        onClick = {
+                            if (activeContent.isBlank()) {
+                                Toast.makeText(context, R.string.toast_input_required, Toast.LENGTH_SHORT).show()
+                            } else {
+                                saveTitle = if (tabType == GenTabType.QR_CODE) genType else barcodeType.displayName
+                                saveNote = ""
+                                showSaveDialog = true
+                            }
+                        },
+                        shape = RoundedCornerShape(16.dp),
+                        modifier = Modifier.weight(1f).height(50.dp).testTag("btn_save_library")
+                    ) {
+                        Icon(Icons.Default.Bookmark, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Spacer(Modifier.width(6.dp))
+                        Text(stringResource(R.string.btn_save_history), maxLines = 1)
+                    }
+
+                    FilledTonalButton(
+                        onClick = {
+                            scope.launch {
+                                val bmp = getExportBitmap()
+                                if (bmp != null) {
+                                    QRExportHelper.shareBitmap(
+                                        context = context,
+                                        bitmap = bmp,
+                                        chooserTitle = context.getString(R.string.btn_share_image),
+                                        captionText = activeContent
+                                    )
+                                }
+                            }
+                        },
+                        shape = RoundedCornerShape(16.dp),
+                        modifier = Modifier.weight(1f).height(50.dp).testTag("btn_share_image")
+                    ) {
+                        Icon(Icons.Default.Share, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Spacer(Modifier.width(6.dp))
+                        Text(stringResource(R.string.btn_share_image), maxLines = 1)
+                    }
+                }
+
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    OutlinedButton(
+                        onClick = {
+                            scope.launch {
+                                val bmp = getExportBitmap()
+                                if (bmp == null) {
+                                    Toast.makeText(context, R.string.toast_input_required, Toast.LENGTH_SHORT).show()
+                                } else {
+                                    val ok = withContext(Dispatchers.IO) {
+                                        QRExportHelper.savePngToGallery(context, bmp)
+                                    }
+                                    Toast.makeText(
+                                        context,
+                                        if (ok) R.string.toast_image_saved else R.string.toast_pdf_doc_error,
+                                        Toast.LENGTH_SHORT
+                                    ).show()
+                                }
+                            }
+                        },
+                        shape = RoundedCornerShape(50),
+                        modifier = Modifier.heightIn(min = 48.dp).testTag("btn_save_png")
+                    ) {
+                        Icon(Icons.Default.Download, contentDescription = null, modifier = Modifier.size(16.dp))
+                        Spacer(Modifier.width(6.dp))
+                        Text(stringResource(R.string.btn_save_png))
+                    }
+
+                    if (tabType == GenTabType.QR_CODE) {
+                        OutlinedButton(
+                            onClick = {
+                                if (genContent.isBlank()) {
+                                    Toast.makeText(context, R.string.toast_input_required, Toast.LENGTH_SHORT).show()
+                                } else {
+                                    svgLauncher.launch("KimQR_${System.currentTimeMillis()}.svg")
+                                }
+                            },
+                            shape = RoundedCornerShape(50),
+                            modifier = Modifier.heightIn(min = 48.dp).testTag("btn_export_svg")
+                        ) {
+                            Text(stringResource(R.string.btn_export_svg))
+                        }
+                    }
+
+                    OutlinedButton(
+                        onClick = {
+                            scope.launch {
+                                val bmp = getExportBitmap()
+                                if (bmp == null) {
+                                    Toast.makeText(context, R.string.toast_input_required, Toast.LENGTH_SHORT).show()
+                                } else {
+                                    val ok = withContext(Dispatchers.IO) {
+                                        QRExportHelper.saveFormattedPdfToDownloads(
+                                            context = context,
+                                            bitmap = bmp,
+                                            title = if (tabType == GenTabType.QR_CODE) genType else barcodeType.displayName,
+                                            subtitle = activeContent
+                                        )
+                                    }
+                                    Toast.makeText(
+                                        context,
+                                        if (ok) R.string.toast_pdf_saved else R.string.toast_pdf_doc_error,
+                                        Toast.LENGTH_SHORT
+                                    ).show()
+                                }
+                            }
+                        },
+                        shape = RoundedCornerShape(50),
+                        modifier = Modifier.heightIn(min = 48.dp).testTag("btn_export_pdf")
+                    ) {
+                        Icon(Icons.Default.PictureAsPdf, contentDescription = null, modifier = Modifier.size(16.dp))
+                        Spacer(Modifier.width(6.dp))
+                        Text(stringResource(R.string.btn_export_pdf))
+                    }
+
+                    OutlinedButton(
+                        onClick = {
+                            scope.launch {
+                                val bmp = getExportBitmap()
+                                if (bmp != null) {
+                                    QRExportHelper.printBitmap(
+                                        context = context,
+                                        bitmap = bmp,
+                                        jobName = "KimQR_${System.currentTimeMillis()}",
+                                        title = frameText.ifBlank { activeContent.take(40) }
+                                    )
+                                } else {
+                                    Toast.makeText(context, R.string.toast_input_required, Toast.LENGTH_SHORT).show()
+                                }
+                            }
+                        },
+                        shape = RoundedCornerShape(50),
+                        modifier = Modifier.heightIn(min = 48.dp).testTag("btn_print_code")
+                    ) {
+                        Icon(Icons.Default.Print, contentDescription = null, modifier = Modifier.size(16.dp))
+                        Spacer(Modifier.width(6.dp))
+                        Text(stringResource(R.string.btn_print_code))
+                    }
+
+                    OutlinedButton(
+                        onClick = {
+                            scope.launch {
+                                val bmp = getExportBitmap()
+                                if (bmp != null && QRExportHelper.copyBitmapToClipboard(context, bmp)) {
+                                    Toast.makeText(context, R.string.toast_image_copied, Toast.LENGTH_SHORT).show()
+                                }
+                            }
+                        },
+                        shape = RoundedCornerShape(50),
+                        modifier = Modifier.heightIn(min = 48.dp).testTag("btn_copy_image")
+                    ) {
+                        Icon(Icons.Default.ContentCopy, contentDescription = null, modifier = Modifier.size(16.dp))
+                        Spacer(Modifier.width(6.dp))
+                        Text(stringResource(R.string.btn_copy_image))
+                    }
                 }
             }
+        }
 
-            val barcodeSelected = genTabType == GenTabType.BARCODE
-            // Barcode Tab Option
-            Box(
-                modifier = Modifier
-                    .weight(1f)
-                    .clip(RoundedCornerShape(12.dp))
-                    .background(if (barcodeSelected) MaterialTheme.colorScheme.primary else Color.Transparent)
-                    .clickable { viewModel.setGenTabType(GenTabType.BARCODE) }
-                    .padding(vertical = 12.dp),
-                contentAlignment = Alignment.Center
-            ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(
-                        imageVector = Icons.Default.ViewWeek,
-                        contentDescription = null,
-                        tint = if (barcodeSelected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.size(18.dp)
+        val formAndStudio: @Composable () -> Unit = {
+            Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                if (tabType == GenTabType.QR_CODE) {
+                    QrCategoryFormCard(
+                        selectedCategory = genType,
+                        currentContent = genContent,
+                        onUpdate = { content, category -> viewModel.updateGenContent(content, category) }
                     )
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Text(
-                        text = stringResource(R.string.gen_tab_barcode),
-                        color = if (barcodeSelected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 13.sp
+                    QrCustomizationSection(viewModel = viewModel)
+                } else {
+                    BarcodeCreatorCard(
+                        content = barcodeContent,
+                        selectedType = barcodeType,
+                        primaryHex = barcodePrimaryHex,
+                        bgHex = barcodeBgHex,
+                        showText = barcodeShowText,
+                        onContentChange = { viewModel.updateBarcodeContent(it) },
+                        onTypeChange = { viewModel.updateBarcodeType(it) },
+                        onDesignChange = { p, b, st -> viewModel.updateBarcodeDesign(p, b, st) }
                     )
                 }
             }
         }
 
-        Spacer(modifier = Modifier.height(8.dp))
-
-        // RENDERING MAIN TAB CONTENT BODY
-        if (genTabType == GenTabType.QR_CODE) {
-            // ==========================================
-            // QR CODE GENERATOR BRANCH
-            // ==========================================
-
-            // App top label branding
-            Text(
-                text = stringResource(R.string.gen_header_qr),
-                color = MaterialTheme.colorScheme.onBackground,
-                fontSize = 20.sp,
-                fontWeight = FontWeight.ExtraBold,
-                modifier = Modifier.padding(vertical = 4.dp)
-            )
-
-            // LazyRow of categories selects
-            LazyRow(
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                contentPadding = PaddingValues(vertical = 12.dp),
-                modifier = Modifier.fillMaxWidth()
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(horizontal = 16.dp, vertical = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                items(categories) { cat ->
-                    val active = cat.id == genType
+                Text(
+                    text = stringResource(
+                        if (tabType == GenTabType.QR_CODE) R.string.gen_header_qr else R.string.gen_header_barcode
+                    ),
+                    style = MaterialTheme.typography.headlineSmall.copy(
+                        fontFamily = KimQrDisplayFont,
+                        fontWeight = FontWeight.Bold
+                    )
+                )
+
+                SingleChoiceSegmentedButtonRow {
+                    SegmentedButton(
+                        selected = tabType == GenTabType.QR_CODE,
+                        onClick = { viewModel.setGenTabType(GenTabType.QR_CODE) },
+                        shape = SegmentedButtonDefaults.itemShape(index = 0, count = 2),
+                        modifier = Modifier.testTag("seg_qr_studio")
+                    ) {
+                        Text(stringResource(R.string.gen_tab_qr_custom))
+                    }
+                    SegmentedButton(
+                        selected = tabType == GenTabType.BARCODE,
+                        onClick = { viewModel.setGenTabType(GenTabType.BARCODE) },
+                        shape = SegmentedButtonDefaults.itemShape(index = 1, count = 2),
+                        modifier = Modifier.testTag("seg_barcode_studio")
+                    ) {
+                        Text(stringResource(R.string.gen_tab_barcode))
+                    }
+                }
+            }
+
+            if (isWide) {
+                Row(
+                    modifier = Modifier.fillMaxSize(),
+                    horizontalArrangement = Arrangement.spacedBy(16.dp)
+                ) {
                     Box(
                         modifier = Modifier
-                            .clip(RoundedCornerShape(12.dp))
-                            .background(if (active) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.7f))
-                            .clickable { viewModel.updateGenContent("", cat.id) }
-                            .padding(horizontal = 14.dp, vertical = 8.dp)
+                            .weight(1f)
+                            .verticalScroll(rememberScrollState())
                     ) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(6.dp)
-                        ) {
-                            Icon(
-                                imageVector = cat.icon,
-                                contentDescription = null,
-                                tint = if (active) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.size(16.dp)
-                            )
-                            Text(
-                                text = stringResource(cat.labelRes),
-                                color = if (active) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
-                                fontWeight = FontWeight.Bold,
-                                fontSize = 13.sp
-                            )
-                        }
+                        formAndStudio()
+                    }
+                    Box(
+                        modifier = Modifier
+                            .weight(0.9f)
+                            .verticalScroll(rememberScrollState())
+                    ) {
+                        previewAndExports()
                     }
                 }
-            }
-
-            Spacer(modifier = Modifier.height(8.dp))
-
-            // INPUT FIELDS CONTAINER CARD (Material 3 Surface elevated looks)
-            Card(
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                shape = RoundedCornerShape(24.dp),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .border(1.dp, MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f), RoundedCornerShape(24.dp))
-            ) {
-                Column(
-                    modifier = Modifier.padding(20.dp),
-                    verticalArrangement = Arrangement.spacedBy(16.dp)
-                ) {
-                    when (genType) {
-                        "URL" -> {
-                            OutlinedTextField(
-                                value = urlInput,
-                                onValueChange = { urlInput = it },
-                                label = { Text(stringResource(R.string.input_url), color = MaterialTheme.colorScheme.onSurfaceVariant) },
-                                colors = getTextFieldColors(),
-                                singleLine = true,
-                                modifier = Modifier.fillMaxWidth(),
-                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri)
-                            )
-                        }
-                        "TEXT" -> {
-                            OutlinedTextField(
-                                value = textInput,
-                                onValueChange = { textInput = it },
-                                label = { Text(stringResource(R.string.input_text), color = MaterialTheme.colorScheme.onSurfaceVariant) },
-                                colors = getTextFieldColors(),
-                                minLines = 3,
-                                modifier = Modifier.fillMaxWidth()
-                            )
-                        }
-                        "WIFI" -> {
-                            OutlinedTextField(
-                                value = wifiSsid,
-                                onValueChange = { wifiSsid = it },
-                                label = { Text(stringResource(R.string.input_wifi_ssid), color = MaterialTheme.colorScheme.onSurfaceVariant) },
-                                colors = getTextFieldColors(),
-                                singleLine = true,
-                                modifier = Modifier.fillMaxWidth()
-                            )
-                            OutlinedTextField(
-                                value = wifiPass,
-                                onValueChange = { wifiPass = it },
-                                label = { Text(stringResource(R.string.input_wifi_pass), color = MaterialTheme.colorScheme.onSurfaceVariant) },
-                                colors = getTextFieldColors(),
-                                singleLine = true,
-                                modifier = Modifier.fillMaxWidth(),
-                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password)
-                            )
-                            // Security Selector row
-                            Row(
-                                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                modifier = Modifier.fillMaxWidth()
-                            ) {
-                                listOf("WPA", "WEP", "None").forEach { sec ->
-                                    val selected = sec == wifiSecurity
-                                    Button(
-                                        onClick = { wifiSecurity = sec },
-                                        colors = ButtonDefaults.buttonColors(
-                                            containerColor = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant
-                                        ),
-                                        shape = RoundedCornerShape(10.dp),
-                                        modifier = Modifier.weight(1f)
-                                    ) {
-                                        Text(sec, color = if (selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
-                                    }
-                                }
-                            }
-                        }
-                        "PHONE" -> {
-                            OutlinedTextField(
-                                value = phoneInput,
-                                onValueChange = { phoneInput = it },
-                                label = { Text(stringResource(R.string.input_phone), color = MaterialTheme.colorScheme.onSurfaceVariant) },
-                                colors = getTextFieldColors(),
-                                singleLine = true,
-                                modifier = Modifier.fillMaxWidth(),
-                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone)
-                            )
-                        }
-                        "SMS" -> {
-                            OutlinedTextField(
-                                value = smsPhone,
-                                onValueChange = { smsPhone = it },
-                                label = { Text(stringResource(R.string.input_sms_phone), color = MaterialTheme.colorScheme.onSurfaceVariant) },
-                                colors = getTextFieldColors(),
-                                singleLine = true,
-                                modifier = Modifier.fillMaxWidth(),
-                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone)
-                            )
-                            OutlinedTextField(
-                                value = smsBody,
-                                onValueChange = { smsBody = it },
-                                label = { Text(stringResource(R.string.input_sms_body), color = MaterialTheme.colorScheme.onSurfaceVariant) },
-                                colors = getTextFieldColors(),
-                                minLines = 2,
-                                modifier = Modifier.fillMaxWidth()
-                            )
-                        }
-                        "EMAIL" -> {
-                            OutlinedTextField(
-                                value = emailAddr,
-                                onValueChange = { emailAddr = it },
-                                label = { Text(stringResource(R.string.input_email_addr), color = MaterialTheme.colorScheme.onSurfaceVariant) },
-                                colors = getTextFieldColors(),
-                                singleLine = true,
-                                modifier = Modifier.fillMaxWidth(),
-                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email)
-                            )
-                            OutlinedTextField(
-                                value = emailSubject,
-                                onValueChange = { emailSubject = it },
-                                label = { Text(stringResource(R.string.input_email_subject), color = MaterialTheme.colorScheme.onSurfaceVariant) },
-                                colors = getTextFieldColors(),
-                                singleLine = true,
-                                modifier = Modifier.fillMaxWidth()
-                            )
-                            OutlinedTextField(
-                                value = emailBody,
-                                onValueChange = { emailBody = it },
-                                label = { Text(stringResource(R.string.input_email_body), color = MaterialTheme.colorScheme.onSurfaceVariant) },
-                                colors = getTextFieldColors(),
-                                minLines = 2,
-                                modifier = Modifier.fillMaxWidth()
-                            )
-                        }
-                        "VCARD" -> {
-                            OutlinedTextField(
-                                value = vcardName,
-                                onValueChange = { vcardName = it },
-                                label = { Text(stringResource(R.string.input_vcard_name), color = MaterialTheme.colorScheme.onSurfaceVariant) },
-                                colors = getTextFieldColors(),
-                                singleLine = true,
-                                modifier = Modifier.fillMaxWidth()
-                            )
-                            OutlinedTextField(
-                                value = vcardPhone,
-                                onValueChange = { vcardPhone = it },
-                                label = { Text(stringResource(R.string.input_vcard_phone), color = MaterialTheme.colorScheme.onSurfaceVariant) },
-                                colors = getTextFieldColors(),
-                                singleLine = true,
-                                modifier = Modifier.fillMaxWidth(),
-                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone)
-                            )
-                            OutlinedTextField(
-                                value = vcardEmail,
-                                onValueChange = { vcardEmail = it },
-                                label = { Text(stringResource(R.string.input_vcard_email), color = MaterialTheme.colorScheme.onSurfaceVariant) },
-                                colors = getTextFieldColors(),
-                                singleLine = true,
-                                modifier = Modifier.fillMaxWidth(),
-                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email)
-                            )
-                            OutlinedTextField(
-                                value = vcardOrg,
-                                onValueChange = { vcardOrg = it },
-                                label = { Text(stringResource(R.string.input_vcard_org), color = MaterialTheme.colorScheme.onSurfaceVariant) },
-                                colors = getTextFieldColors(),
-                                singleLine = true,
-                                modifier = Modifier.fillMaxWidth()
-                            )
-                        }
-                        "LOCATION" -> {
-                            OutlinedTextField(
-                                value = locLat,
-                                onValueChange = { locLat = it },
-                                label = { Text(stringResource(R.string.input_loc_lat), color = MaterialTheme.colorScheme.onSurfaceVariant) },
-                                colors = getTextFieldColors(),
-                                singleLine = true,
-                                modifier = Modifier.fillMaxWidth(),
-                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)
-                            )
-                            OutlinedTextField(
-                                value = locLon,
-                                onValueChange = { locLon = it },
-                                label = { Text(stringResource(R.string.input_loc_lon), color = MaterialTheme.colorScheme.onSurfaceVariant) },
-                                colors = getTextFieldColors(),
-                                singleLine = true,
-                                modifier = Modifier.fillMaxWidth(),
-                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)
-                            )
-                        }
-                    }
-                }
-            }
-
-            Spacer(modifier = Modifier.height(24.dp))
-
-            // DYNAMIC QR PREVIEW CARD
-            Card(
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                shape = RoundedCornerShape(28.dp),
-                modifier = Modifier
-                    .width(280.dp)
-                    .wrapContentHeight()
-                    .border(2.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.1f), RoundedCornerShape(28.dp))
-            ) {
+            } else {
                 Column(
                     modifier = Modifier
-                        .background(
-                            Brush.verticalGradient(
-                                colors = listOf(
-                                    MaterialTheme.colorScheme.surface,
-                                    MaterialTheme.colorScheme.primary.copy(alpha = 0.03f)
-                                )
-                            )
-                        )
-                        .padding(24.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.Center
+                        .fillMaxSize()
+                        .verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(14.dp)
                 ) {
-                    if (previewBitmap != null) {
-                        Card(
-                            shape = RoundedCornerShape(20.dp),
-                            elevation = CardDefaults.cardElevation(defaultElevation = 8.dp),
-                            colors = CardDefaults.cardColors(containerColor = Color.White),
-                            modifier = Modifier.size(210.dp)
-                        ) {
-                            Image(
-                                bitmap = previewBitmap!!.asImageBitmap(),
-                                contentDescription = "QR Code Preview",
-                                contentScale = ContentScale.Fit,
-                                modifier = Modifier
-                                    .fillMaxSize()
-                                    .padding(16.dp)
-                            )
-                        }
-                    } else {
-                        Box(
-                            modifier = Modifier
-                                .size(200.dp)
-                                .clip(RoundedCornerShape(20.dp))
-                                .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                Icon(
-                                    Icons.Default.QrCode,
-                                    contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f),
-                                    modifier = Modifier.size(48.dp)
-                                )
-                                 Spacer(modifier = Modifier.height(12.dp))
-                                Text(
-                                    stringResource(R.string.preview_placeholder),
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    fontSize = 13.sp,
-                                    fontWeight = FontWeight.Medium
-                                )
-                            }
-                        }
-                    }
-                }
-            }
-
-            Spacer(modifier = Modifier.height(24.dp))
-
-            // DESIGN STYLE CUSTOMIZER SECTION HEADER
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(vertical = 12.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Icon(Icons.Default.Tune, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp))
-                Spacer(modifier = Modifier.width(8.dp))
-                Text(stringResource(R.string.custom_features_header), color = MaterialTheme.colorScheme.onBackground, fontSize = 16.sp, fontWeight = FontWeight.ExtraBold)
-            }
-
-            // Custom QR styles options card
-            Card(
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                shape = RoundedCornerShape(24.dp),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .border(1.dp, MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f), RoundedCornerShape(24.dp))
-            ) {
-                Column(
-                    modifier = Modifier.padding(20.dp),
-                    verticalArrangement = Arrangement.spacedBy(20.dp)
-                ) {
-                    // Gradient options
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text(stringResource(R.string.custom_gradient_toggle), color = MaterialTheme.colorScheme.onSurface, fontSize = 14.sp, fontWeight = FontWeight.Bold)
-                        Switch(
-                            checked = isGradient,
-                            onCheckedChange = { viewModel.updateDesign(gradient = it) },
-                            colors = SwitchDefaults.colors(
-                                checkedThumbColor = MaterialTheme.colorScheme.secondary,
-                                checkedTrackColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.5f)
-                            )
-                        )
-                    }
-
-                    // Choose colors
-                    Text(stringResource(R.string.custom_primary_color), color = MaterialTheme.colorScheme.onSurface, fontSize = 14.sp, fontWeight = FontWeight.Bold)
-                    LazyRow(
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        items(colorPresets) { hex ->
-                            val selected = hex == primaryColorHex
-                            Box(
-                                modifier = Modifier
-                                    .size(36.dp)
-                                    .clip(CircleShape)
-                                    .background(Color(android.graphics.Color.parseColor(hex)))
-                                    .border(
-                                        if (selected) 3.dp else 0.dp,
-                                        if (selected) Color.White else Color.Transparent,
-                                        CircleShape
-                                    )
-                                    .clickable { viewModel.updateDesign(primaryHex = hex) }
-                            )
-                        }
-                    }
-
-                    if (isGradient) {
-                        Text(stringResource(R.string.custom_secondary_color), color = MaterialTheme.colorScheme.onSurface, fontSize = 14.sp, fontWeight = FontWeight.Bold)
-                        LazyRow(
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            items(colorPresets) { hex ->
-                                val selected = hex == secondaryColorHex
-                                Box(
-                                    modifier = Modifier
-                                        .size(36.dp)
-                                        .clip(CircleShape)
-                                        .background(Color(android.graphics.Color.parseColor(hex)))
-                                        .border(
-                                            if (selected) 3.dp else 0.dp,
-                                            if (selected) Color.White else Color.Transparent,
-                                            CircleShape
-                                        )
-                                        .clickable { viewModel.updateDesign(secondaryHex = hex) }
-                                )
-                            }
-                        }
-                    }
-
-                    Divider(color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f))
-
-                    // Node patterns style picker
-                    Text(stringResource(R.string.custom_style_dots), color = MaterialTheme.colorScheme.onSurface, fontSize = 14.sp, fontWeight = FontWeight.Bold)
-                    Row(
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        listOf(
-                            QRGenerator.QrStyle.SQUARE to R.string.custom_style_sq,
-                            QRGenerator.QrStyle.DOTS to R.string.custom_style_dt,
-                            QRGenerator.QrStyle.ROUNDED to R.string.custom_style_rd
-                        ).forEach { pair ->
-                            val selected = pair.first == qrStyle
-                            Button(
-                                onClick = { viewModel.updateDesign(style = pair.first) },
-                                colors = ButtonDefaults.buttonColors(
-                                    containerColor = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant
-                                ),
-                                shape = RoundedCornerShape(10.dp),
-                                modifier = Modifier.weight(1f)
-                            ) {
-                                Text(stringResource(pair.second), color = if (selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 11.sp, fontWeight = FontWeight.Bold)
-                            }
-                        }
-                    }
-
-                    // Eye Borders corners custom selector
-                    Text(stringResource(R.string.custom_eye_style_label), color = MaterialTheme.colorScheme.onSurface, fontSize = 14.sp, fontWeight = FontWeight.Bold)
-                    Row(
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        listOf(
-                            QRGenerator.EyeStyle.SQUARE to R.string.custom_eye_sq,
-                            QRGenerator.EyeStyle.CIRCLE to R.string.custom_eye_ci,
-                            QRGenerator.EyeStyle.ROUNDED to R.string.custom_eye_rd
-                        ).forEach { pair ->
-                            val selected = pair.first == eyeStyle
-                            Button(
-                                onClick = { viewModel.updateDesign(eye = pair.first) },
-                                colors = ButtonDefaults.buttonColors(
-                                    containerColor = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant
-                                ),
-                                shape = RoundedCornerShape(10.dp),
-                                modifier = Modifier.weight(1f)
-                            ) {
-                                Text(stringResource(pair.second), color = if (selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 11.sp, fontWeight = FontWeight.Bold)
-                            }
-                        }
-                    }
-
-                    // Logo custom overlay badge center
-                    Text(stringResource(R.string.custom_logo_label), color = MaterialTheme.colorScheme.onSurface, fontSize = 14.sp, fontWeight = FontWeight.Bold)
-                    FlowRow(
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp),
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        listOf(
-                            QRGenerator.LogoType.NONE to R.string.logo_none,
-                            QRGenerator.LogoType.WIFI to null,
-                            QRGenerator.LogoType.FACEBOOK to null,
-                            QRGenerator.LogoType.INSTAGRAM to null,
-                            QRGenerator.LogoType.TELEGRAM to null,
-                            QRGenerator.LogoType.WHATSAPP to null,
-                            QRGenerator.LogoType.GOOGLE to null
-                        ).forEach { pair ->
-                            val selected = pair.first == logoType
-                            val textLabel = if (pair.second != null) stringResource(pair.second!!) else pair.first.name.lowercase().replaceFirstChar { it.uppercase() }
-                            Box(
-                                modifier = Modifier
-                                    .clip(RoundedCornerShape(10.dp))
-                                    .background(if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant)
-                                    .clickable { viewModel.updateDesign(logo = pair.first) }
-                                    .padding(horizontal = 12.dp, vertical = 6.dp)
-                            ) {
-                                Text(textLabel, color = if (selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 11.sp, fontWeight = FontWeight.Bold)
-                            }
-                        }
-                    }
-                }
-            }
-
-            Spacer(modifier = Modifier.height(32.dp))
-
-            // ACTION BUTTONS SECTION LAYOUT FOR QR
-            Column(
-                modifier = Modifier.fillMaxWidth(),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                // Save PNG
-                Button(
-                    onClick = {
-                        if (previewBitmap != null) {
-                            saveBitmapToGallery(context, previewBitmap!!)
-                        } else {
-                            Toast.makeText(context, context.getString(R.string.toast_input_required), Toast.LENGTH_SHORT).show()
-                        }
-                    },
-                    colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary),
-                    shape = RoundedCornerShape(16.dp),
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Icon(Icons.Default.Download, contentDescription = null, tint = MaterialTheme.colorScheme.onPrimary)
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Text(stringResource(R.string.btn_save_png), color = MaterialTheme.colorScheme.onPrimary, fontWeight = FontWeight.Bold)
-                }
-
-                // Export PDF
-                Button(
-                    onClick = {
-                        if (previewBitmap != null) {
-                            saveQRAsPdf(context, previewBitmap!!)
-                        } else {
-                            Toast.makeText(context, context.getString(R.string.toast_input_required), Toast.LENGTH_SHORT).show()
-                        }
-                    },
-                    colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
-                    shape = RoundedCornerShape(16.dp),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .border(1.dp, MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f), RoundedCornerShape(16.dp))
-                ) {
-                    Icon(Icons.Default.PictureAsPdf, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Text(stringResource(R.string.btn_export_pdf), color = MaterialTheme.colorScheme.onSurfaceVariant, fontWeight = FontWeight.Bold)
-                }
-
-                // Native Share
-                Button(
-                    onClick = {
-                        if (previewBitmap != null) {
-                            shareBitmap(context, previewBitmap!!)
-                        } else {
-                            Toast.makeText(context, context.getString(R.string.toast_input_required), Toast.LENGTH_SHORT).show()
-                        }
-                    },
-                    colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.tertiary),
-                    shape = RoundedCornerShape(16.dp),
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Icon(Icons.Default.Share, contentDescription = null, tint = MaterialTheme.colorScheme.onTertiary)
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Text(stringResource(R.string.btn_share_direct), color = MaterialTheme.colorScheme.onTertiary, fontWeight = FontWeight.Bold)
-                }
-
-                // Save in database history
-                Button(
-                    onClick = {
-                        if (previewBitmap != null) {
-                            saveTitle = when (genType) {
-                                "WIFI" -> context.getString(R.string.type_wifi, wifiSsid)
-                                "URL" -> context.getString(R.string.type_url, urlInput)
-                                "TEXT" -> context.getString(R.string.type_text, textInput.take(20))
-                                else -> context.getString(R.string.gen_tab_qr_custom)
-                            }
-                            showSaveDialog = true
-                        } else {
-                            Toast.makeText(context, context.getString(R.string.toast_input_required), Toast.LENGTH_SHORT).show()
-                        }
-                    },
-                    colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.surface),
-                    shape = RoundedCornerShape(16.dp),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .border(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.3f), RoundedCornerShape(16.dp))
-                ) {
-                    Icon(Icons.Default.LibraryAdd, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Text("حفظ الباركود وتثبيته في السجل", color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold)
-                }
-            }
-
-        } else {
-            // ==========================================
-            // BARCODE GENERATOR BRANCH
-            // ==========================================
-
-            Text(
-                text = "إنشاء باركود Barcode مخصص",
-                color = MaterialTheme.colorScheme.onBackground,
-                fontSize = 20.sp,
-                fontWeight = FontWeight.ExtraBold,
-                modifier = Modifier.padding(vertical = 4.dp)
-            )
-
-            Spacer(modifier = Modifier.height(12.dp))
-
-            // Dynamic live validation bounds checks
-            val validationError = remember(barcodeContent, barcodeType) {
-                BarcodeGenerator.validateInput(barcodeContent, barcodeType)
-            }
-
-            // INPUT CARD FOR BARCODE
-            Card(
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                shape = RoundedCornerShape(24.dp),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .border(1.dp, MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f), RoundedCornerShape(24.dp))
-            ) {
-                Column(
-                    modifier = Modifier.padding(20.dp),
-                    verticalArrangement = Arrangement.spacedBy(16.dp)
-                ) {
-                    Text("محتوى الرمز وصيغته", color = MaterialTheme.colorScheme.onSurface, fontSize = 14.sp, fontWeight = FontWeight.Bold)
-
-                    OutlinedTextField(
-                        value = barcodeContent,
-                        onValueChange = { viewModel.updateBarcodeContent(it) },
-                        label = { Text("أدخل الكود المراد تشفيره", color = MaterialTheme.colorScheme.onSurfaceVariant) },
-                        colors = getTextFieldColors(),
-                        singleLine = true,
-                        isError = validationError != null,
-                        modifier = Modifier.fillMaxWidth(),
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Ascii)
-                    )
-
-                    // Dynamic Warning Message displayed instantly
-                    if (validationError != null) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(6.dp),
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 4.dp)
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.Warning,
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.error,
-                                modifier = Modifier.size(16.dp)
-                            )
-                            Text(
-                                text = validationError,
-                                color = MaterialTheme.colorScheme.error,
-                                fontSize = 12.sp,
-                                fontWeight = FontWeight.Bold,
-                                modifier = Modifier.weight(1f)
-                            )
-                        }
-                    } else {
-                        val formatGuidance = when (barcodeType) {
-                            BarcodeGenerator.BarcodeType.CODE_128 -> "يدعم جميع الحروف والرموز الإنجليزية القياسية (مثالي)"
-                            BarcodeGenerator.BarcodeType.CODE_39 -> "يدعم الحروف الأبجدية الكبيرة والأرقام ورموز محدودة"
-                            BarcodeGenerator.BarcodeType.EAN_13 -> "يتطلب 12 أو 13 رقمًا من الأرقام فقط"
-                            BarcodeGenerator.BarcodeType.UPC_A -> "يتطلب 11 أو 12 رقمًا من الأرقام فقط"
-                            BarcodeGenerator.BarcodeType.ISBN -> "يتطلب 10 أو 13 رقمًا مخصصًا للكتب والمقالات"
-                        }
-                        Text(
-                            text = "صيغة مقبولة: $formatGuidance",
-                            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
-                            fontSize = 11.sp,
-                            modifier = Modifier.padding(horizontal = 4.dp)
-                        )
-                    }
-
-                    Divider(color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f))
-
-                    // Barcode Format Option Grid
-                    Text("اختر صيغة كود الباركود", color = MaterialTheme.colorScheme.onSurface, fontSize = 14.sp, fontWeight = FontWeight.Bold)
-                    FlowRow(
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp),
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        listOf(
-                            BarcodeGenerator.BarcodeType.CODE_128 to "Code 128",
-                            BarcodeGenerator.BarcodeType.CODE_39 to "Code 39",
-                            BarcodeGenerator.BarcodeType.EAN_13 to "EAN-13",
-                            BarcodeGenerator.BarcodeType.UPC_A to "UPC-A",
-                            BarcodeGenerator.BarcodeType.ISBN to "ISBN"
-                        ).forEach { pair ->
-                            val selected = pair.first == barcodeType
-                            Box(
-                                modifier = Modifier
-                                    .clip(RoundedCornerShape(10.dp))
-                                    .background(if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant)
-                                    .clickable { viewModel.updateBarcodeType(pair.first) }
-                                    .padding(horizontal = 14.dp, vertical = 8.dp)
-                            ) {
-                                Text(
-                                    text = pair.second,
-                                    color = if (selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
-                                    fontSize = 12.sp,
-                                    fontWeight = FontWeight.Bold
-                                )
-                            }
-                        }
-                    }
-                }
-            }
-
-            Spacer(modifier = Modifier.height(24.dp))
-
-            // LIVE BARCODE PREVIEW DISPLAY CARD
-            Card(
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                shape = RoundedCornerShape(24.dp),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .wrapContentHeight()
-                    .border(2.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.1f), RoundedCornerShape(24.dp))
-            ) {
-                Column(
-                    modifier = Modifier
-                        .background(
-                            Brush.verticalGradient(
-                                colors = listOf(
-                                    MaterialTheme.colorScheme.surface,
-                                    MaterialTheme.colorScheme.primary.copy(alpha = 0.03f)
-                                )
-                            )
-                        )
-                        .padding(20.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.Center
-                ) {
-                    if (barcodePreviewBitmap != null) {
-                        Card(
-                            shape = RoundedCornerShape(16.dp),
-                            elevation = CardDefaults.cardElevation(defaultElevation = 6.dp),
-                            colors = CardDefaults.cardColors(containerColor = Color.White),
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(160.dp)
-                        ) {
-                            Image(
-                                bitmap = barcodePreviewBitmap!!.asImageBitmap(),
-                                contentDescription = "Barcode Preview",
-                                contentScale = ContentScale.Fit,
-                                modifier = Modifier
-                                    .fillMaxSize()
-                                    .padding(12.dp)
-                            )
-                        }
-                    } else {
-                        Box(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(140.dp)
-                                .clip(RoundedCornerShape(16.dp))
-                                .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                Icon(
-                                    Icons.Default.ViewWeek,
-                                    contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f),
-                                    modifier = Modifier.size(40.dp)
-                                )
-                                Spacer(modifier = Modifier.height(8.dp))
-                                Text(
-                                    "اكتب شيئًا بتنسيق صالح للمعاينة...",
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    fontSize = 12.sp
-                                )
-                            }
-                        }
-                    }
-                }
-            }
-
-            Spacer(modifier = Modifier.height(24.dp))
-
-            // CUSTOMIZATION CUSTOMER CARD FOR BARCODE
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(vertical = 12.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Icon(Icons.Default.Palette, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp))
-                Spacer(modifier = Modifier.width(8.dp))
-                Text("تخصيص ألوان وتصميم الباركود", color = MaterialTheme.colorScheme.onBackground, fontSize = 16.sp, fontWeight = FontWeight.ExtraBold)
-            }
-
-            Card(
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                shape = RoundedCornerShape(24.dp),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .border(1.dp, MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f), RoundedCornerShape(24.dp))
-            ) {
-                Column(
-                    modifier = Modifier.padding(20.dp),
-                    verticalArrangement = Arrangement.spacedBy(16.dp)
-                ) {
-                    // Show text under code toggle option
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text("إظهار النص التوضيحي أسفل الباركود", color = MaterialTheme.colorScheme.onSurface, fontSize = 14.sp, fontWeight = FontWeight.Bold)
-                        Switch(
-                            checked = barcodeShowText,
-                            onCheckedChange = { viewModel.updateBarcodeDesign(showText = it) },
-                            colors = SwitchDefaults.colors(
-                                checkedThumbColor = MaterialTheme.colorScheme.primary,
-                                checkedTrackColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.4f)
-                            )
-                        )
-                    }
-
-                    Divider(color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.06f))
-
-                    // Bar customized colors
-                    Text("اللون الرئيسي للخطوط", color = MaterialTheme.colorScheme.onSurface, fontSize = 14.sp, fontWeight = FontWeight.Bold)
-                    LazyRow(
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        items(colorPresets) { hex ->
-                            val selected = hex == barcodePrimaryColorHex
-                            Box(
-                                modifier = Modifier
-                                    .size(36.dp)
-                                    .clip(CircleShape)
-                                    .background(Color(android.graphics.Color.parseColor(hex)))
-                                    .border(
-                                        if (selected) 3.dp else 0.dp,
-                                        if (selected) Color.White else Color.Transparent,
-                                        CircleShape
-                                    )
-                                    .clickable { viewModel.updateBarcodeDesign(primaryHex = hex) }
-                            )
-                        }
-                    }
-
-                    Divider(color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.06f))
-
-                    // Background customized colors
-                    Text("لون خلفية الباركود", color = MaterialTheme.colorScheme.onSurface, fontSize = 14.sp, fontWeight = FontWeight.Bold)
-                    LazyRow(
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        items(backgroundPresets) { hex ->
-                            val selected = hex == barcodeBgColorHex
-                            Box(
-                                modifier = Modifier
-                                    .size(36.dp)
-                                    .clip(CircleShape)
-                                    .background(Color(android.graphics.Color.parseColor(hex)))
-                                    .border(
-                                        if (selected) 3.dp else 4.dp,
-                                        if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline.copy(alpha = 0.15f),
-                                        CircleShape
-                                    )
-                                    .clickable { viewModel.updateBarcodeDesign(bgHex = hex) }
-                            )
-                        }
-                    }
-                }
-            }
-
-            Spacer(modifier = Modifier.height(32.dp))
-
-            // ACTION BUTTONS SECTION LAYOUT FOR BARCODE
-            Column(
-                modifier = Modifier.fillMaxWidth(),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                // Save PNG
-                Button(
-                    onClick = {
-                        if (barcodePreviewBitmap != null) {
-                            saveBitmapToGallery(context, barcodePreviewBitmap!!)
-                        } else {
-                            Toast.makeText(context, "الرجاء كتابة محتوى باركود صالح أولاً!", Toast.LENGTH_SHORT).show()
-                        }
-                    },
-                    colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary),
-                    shape = RoundedCornerShape(16.dp),
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Icon(Icons.Default.Download, contentDescription = null, tint = MaterialTheme.colorScheme.onPrimary)
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Text("حفظ بجودة عالية في المعرض (PNG)", color = MaterialTheme.colorScheme.onPrimary, fontWeight = FontWeight.Bold)
-                }
-
-                // Export PDF
-                Button(
-                    onClick = {
-                        if (barcodePreviewBitmap != null) {
-                            saveQRAsPdf(context, barcodePreviewBitmap!!)
-                        } else {
-                            Toast.makeText(context, "الرجاء كتابة محتوى باركود صالح أولاً!", Toast.LENGTH_SHORT).show()
-                        }
-                    },
-                    colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
-                    shape = RoundedCornerShape(16.dp),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .border(1.dp, MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f), RoundedCornerShape(16.dp))
-                ) {
-                    Icon(Icons.Default.PictureAsPdf, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Text("تصدير كملف للطباعة (PDF)", color = MaterialTheme.colorScheme.onSurfaceVariant, fontWeight = FontWeight.Bold)
-                }
-
-                // Native Share
-                Button(
-                    onClick = {
-                        if (barcodePreviewBitmap != null) {
-                            shareBitmap(context, barcodePreviewBitmap!!)
-                        } else {
-                            Toast.makeText(context, "الرجاء كتابة محتوى أولاً!", Toast.LENGTH_SHORT).show()
-                        }
-                    },
-                    colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.tertiary),
-                    shape = RoundedCornerShape(16.dp),
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Icon(Icons.Default.Share, contentDescription = null, tint = MaterialTheme.colorScheme.onTertiary)
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Text("مشاركة الباركود مباشرة", color = MaterialTheme.colorScheme.onTertiary, fontWeight = FontWeight.Bold)
-                }
-
-                // Save in database history
-                Button(
-                    onClick = {
-                        if (barcodePreviewBitmap != null) {
-                            saveBarcodeTitle = "باركود (${barcodeType.name}): ${barcodeContent.take(15)}"
-                            showSaveBarcodeDialog = true
-                        } else {
-                            Toast.makeText(context, "الرجاء كتابة محتوى أولاً!", Toast.LENGTH_SHORT).show()
-                        }
-                    },
-                    colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.surface),
-                    shape = RoundedCornerShape(16.dp),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .border(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.3f), RoundedCornerShape(16.dp))
-                ) {
-                    Icon(Icons.Default.LibraryAdd, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Text("حفظ وتثبيت الباركود في السجل", color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold)
+                    previewAndExports()
+                    formAndStudio()
+                    Spacer(Modifier.height(16.dp))
                 }
             }
         }
     }
 
-    // Save Title Dialog Popup for QRs
     if (showSaveDialog) {
         AlertDialog(
             onDismissRequest = { showSaveDialog = false },
-            containerColor = MaterialTheme.colorScheme.surface,
-            title = { Text("حفظ رمز الـ QR في السجل", color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold, fontSize = 18.sp) },
+            title = { Text(stringResource(R.string.dialog_save_history_title)) },
             text = {
-                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Text("أدخل عنواناً معبراً ليسهل البحث عنه مستقبلاً:", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 14.sp)
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text(
+                        text = stringResource(R.string.dialog_save_history_desc),
+                        style = MaterialTheme.typography.bodySmall
+                    )
                     OutlinedTextField(
                         value = saveTitle,
                         onValueChange = { saveTitle = it },
+                        label = { Text(stringResource(R.string.dialog_save_history_placeholder)) },
                         singleLine = true,
-                        colors = getTextFieldColors(),
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    OutlinedTextField(
+                        value = saveNote,
+                        onValueChange = { saveNote = it },
+                        label = { Text(stringResource(R.string.dialog_save_note_placeholder)) },
                         modifier = Modifier.fillMaxWidth()
                     )
                 }
             },
             confirmButton = {
-                Button(
-                    onClick = {
-                        viewModel.saveCurrentGeneratedCode(saveTitle)
-                        showSaveDialog = false
-                        Toast.makeText(context, "تم الحفظ بالسجل بنجاح!", Toast.LENGTH_SHORT).show()
-                    },
-                    colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary)
-                ) {
-                    Text("حفظ", color = MaterialTheme.colorScheme.onPrimary, fontWeight = FontWeight.Bold)
+                Button(onClick = {
+                    if (tabType == GenTabType.QR_CODE) {
+                        viewModel.requestSaveCurrentGeneratedCode(saveTitle, saveNote)
+                    } else {
+                        viewModel.requestSaveCurrentGeneratedBarcode(saveTitle, saveNote)
+                    }
+                    showSaveDialog = false
+                    Toast.makeText(context, R.string.toast_saved_library, Toast.LENGTH_SHORT).show()
+                }) {
+                    Text(stringResource(R.string.btn_save_download))
                 }
             },
             dismissButton = {
                 TextButton(onClick = { showSaveDialog = false }) {
-                    Text("إلغاء", color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f))
+                    Text(stringResource(R.string.btn_cancel))
                 }
             }
         )
     }
 
-    // Save Dialog Popup for Barcode
-    if (showSaveBarcodeDialog) {
+    if (pendingDuplicate != null) {
         AlertDialog(
-            onDismissRequest = { showSaveBarcodeDialog = false },
-            containerColor = MaterialTheme.colorScheme.surface,
-            title = { Text("حفظ رمز الباركود في السجل", color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold, fontSize = 18.sp) },
+            onDismissRequest = { viewModel.dismissDuplicateDialog() },
+            title = { Text(stringResource(R.string.duplicate_title)) },
             text = {
-                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Text("أدخل عنواناً معبراً للباركود:", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 14.sp)
-                    OutlinedTextField(
-                        value = saveBarcodeTitle,
-                        onValueChange = { saveBarcodeTitle = it },
-                        singleLine = true,
-                        colors = getTextFieldColors(),
-                        modifier = Modifier.fillMaxWidth()
-                    )
-                }
+                Text(stringResource(R.string.duplicate_desc, pendingDuplicate!!.existing.title))
             },
             confirmButton = {
-                Button(
-                    onClick = {
-                        viewModel.saveCurrentGeneratedBarcode(saveBarcodeTitle)
-                        showSaveBarcodeDialog = false
-                        Toast.makeText(context, "تم الحفظ بالسجل بنجاح!", Toast.LENGTH_SHORT).show()
-                    },
-                    colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary)
-                ) {
-                    Text("حفظ", color = MaterialTheme.colorScheme.onPrimary, fontWeight = FontWeight.Bold)
+                Button(onClick = { viewModel.resolveDuplicateUpdateExisting() }) {
+                    Text(stringResource(R.string.duplicate_btn_update))
                 }
             },
             dismissButton = {
-                TextButton(onClick = { showSaveBarcodeDialog = false }) {
-                    Text("إلغاء", color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f))
+                TextButton(onClick = { viewModel.resolveDuplicateSaveNewCopy() }) {
+                    Text(stringResource(R.string.duplicate_btn_new))
                 }
             }
         )
     }
 }
 
-// Helper Text fields options modifiers
 @Composable
-private fun getTextFieldColors() = OutlinedTextFieldDefaults.colors(
-    focusedBorderColor = MaterialTheme.colorScheme.primary,
-    unfocusedBorderColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f),
-    focusedLabelColor = MaterialTheme.colorScheme.primary,
-    unfocusedLabelColor = MaterialTheme.colorScheme.onSurfaceVariant,
-    focusedTextColor = MaterialTheme.colorScheme.onSurface,
-    unfocusedTextColor = MaterialTheme.colorScheme.onSurface
-)
-
-data class GenCategory(
-    val labelRes: Int,
-    val id: String,
-    val icon: ImageVector
-)
-
-// LOCAL UTILITY FOR SAVING CHUNKS PNG TO GALLERY
-private fun saveBitmapToGallery(context: Context, bitmap: Bitmap) {
-    try {
-        val filename = "QRMaster_${System.currentTimeMillis()}.png"
-        var fos: OutputStream? = null
-
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            val contentValues = ContentValues().apply {
-                put(MediaStore.MediaColumns.DISPLAY_NAME, filename)
-                put(MediaStore.MediaColumns.MIME_TYPE, "image/png")
-                put(MediaStore.MediaColumns.RELATIVE_PATH, "Pictures/QRMaster")
-            }
-            val imageUri = context.contentResolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, contentValues)
-            if (imageUri != null) {
-                fos = context.contentResolver.openOutputStream(imageUri)
-            }
-        } else {
-            val imagesDir = context.getExternalFilesDir("Pictures") ?: context.filesDir
-            val image = File(imagesDir, filename)
-            fos = FileOutputStream(image)
-        }
-
-        fos?.use {
-            bitmap.compress(Bitmap.CompressFormat.PNG, 100, it)
-            Toast.makeText(context, "تم حفظ الصورة بنجاح في مجلد الصور (Pictures/QRMaster)!", Toast.LENGTH_LONG).show()
-        }
-    } catch (e: Exception) {
-        Toast.makeText(context, "فشل حفظ الملف!", Toast.LENGTH_SHORT).show()
-    }
-}
-
-// LOCAL UTILITY FOR SHARING BITMAP
-private fun shareBitmap(context: Context, bitmap: Bitmap) {
-    try {
-        val cachePath = File(context.cacheDir, "images")
-        cachePath.mkdirs()
-        val file = File(cachePath, "shared_qr.png")
-        val stream = FileOutputStream(file)
-        bitmap.compress(Bitmap.CompressFormat.PNG, 100, stream)
-        stream.close()
-
-        val contentUri = FileProvider.getUriForFile(context, "com.aistudio.qrmaster.vktqz.fileprovider", file)
-        
-        val intent = Intent(Intent.ACTION_SEND).apply {
-            type = "image/png"
-            putExtra(Intent.EXTRA_STREAM, contentUri)
-            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-        }
-        context.startActivity(Intent.createChooser(intent, "مشاركة الرمز"))
-    } catch (e: Exception) {
-        Toast.makeText(context, "فشل مشاركة الرمز!", Toast.LENGTH_SHORT).show()
-    }
-}
-
-// LOCAL UTILITY FOR SAVING GENERATED PDF DOCUMENT
-private fun saveQRAsPdf(context: Context, bitmap: Bitmap) {
-    var document: PdfDocument? = null
-    try {
-        document = PdfDocument()
-        val pageInfo = PdfDocument.PageInfo.Builder(bitmap.width, bitmap.height, 1).create()
-        val page = document.startPage(pageInfo)
-        
-        val canvas = page.canvas
-        canvas.drawBitmap(bitmap, 0f, 0f, null)
-        document.finishPage(page)
-
-        val filename = "QRMaster_${System.currentTimeMillis()}.pdf"
-        var fos: OutputStream? = null
-
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            val contentValues = ContentValues().apply {
-                put(MediaStore.MediaColumns.DISPLAY_NAME, filename)
-                put(MediaStore.MediaColumns.MIME_TYPE, "application/pdf")
-                put(MediaStore.MediaColumns.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS + "/QRMaster")
-                put(MediaStore.MediaColumns.IS_PENDING, 1)
-            }
-            val uri = context.contentResolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, contentValues)
-            if (uri != null) {
-                fos = context.contentResolver.openOutputStream(uri)
-                fos?.use {
-                    document?.writeTo(it)
+private fun PreviewStageCard(
+    bitmap: Bitmap?,
+    isQr: Boolean,
+    readabilityReport: ReadabilityReport?
+) {
+    Surface(
+        shape = RoundedCornerShape(28.dp),
+        color = MaterialTheme.colorScheme.surface,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+        shadowElevation = 4.dp,
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Column(
+            modifier = Modifier.padding(20.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            if (bitmap != null) {
+                Surface(
+                    shape = RoundedCornerShape(20.dp),
+                    color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f),
+                    modifier = Modifier.padding(4.dp)
+                ) {
+                    Image(
+                        bitmap = bitmap.asImageBitmap(),
+                        contentDescription = stringResource(
+                            if (isQr) R.string.gen_header_qr else R.string.gen_header_barcode
+                        ),
+                        modifier = Modifier
+                            .padding(12.dp)
+                            .size(if (isQr) 216.dp else 256.dp, if (isQr) 216.dp else 138.dp)
+                    )
                 }
-                contentValues.clear()
-                contentValues.put(MediaStore.MediaColumns.IS_PENDING, 0)
-                context.contentResolver.update(uri, contentValues, null, null)
-                Toast.makeText(context, "تم حفظ PDF بنجاح في مجلد Downloads/QRMaster", Toast.LENGTH_LONG).show()
+            } else {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(170.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = stringResource(R.string.preview_placeholder),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
             }
-        } else {
-            val dir = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS)
-            val appDir = File(dir, "QRMaster")
-            if (!appDir.exists()) appDir.mkdirs()
-            val file = File(appDir, filename)
-            fos = FileOutputStream(file)
-            fos?.use {
-                document?.writeTo(it)
-                Toast.makeText(context, "تم حفظ PDF بنجاح في Downloads/QRMaster", Toast.LENGTH_LONG).show()
+
+            if (isQr && readabilityReport != null) {
+                val color = if (readabilityReport.isScannable) SuccessGreen else WarningAmber
+                val icon = if (readabilityReport.isScannable) Icons.Default.CheckCircle else Icons.Default.Warning
+                Surface(
+                    shape = RoundedCornerShape(14.dp),
+                    color = color.copy(alpha = 0.12f),
+                    border = BorderStroke(1.dp, color.copy(alpha = 0.45f)),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Column(
+                        modifier = Modifier.padding(10.dp),
+                        verticalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Icon(icon, contentDescription = null, tint = color, modifier = Modifier.size(18.dp))
+                            Spacer(Modifier.width(8.dp))
+                            Text(
+                                text = stringResource(
+                                    if (readabilityReport.isScannable) R.string.readability_ok else R.string.readability_warn,
+                                    readabilityReport.contrastRatio
+                                ),
+                                style = MaterialTheme.typography.labelLarge,
+                                color = color,
+                                fontWeight = FontWeight.Bold
+                            )
+                        }
+                        readabilityReport.issues.forEach { issue ->
+                            val issueRes = when (issue) {
+                                ReadabilityIssue.LOW_CONTRAST,
+                                ReadabilityIssue.DARK_ON_DARK_OR_LIGHT_ON_LIGHT -> R.string.readability_issue_contrast
+                                ReadabilityIssue.LOGO_TOO_LARGE -> R.string.readability_issue_logo
+                                ReadabilityIssue.SMALL_QUIET_ZONE -> R.string.readability_issue_margin
+                                ReadabilityIssue.DECODE_SELF_CHECK_FAILED -> R.string.readability_issue_decode
+                            }
+                            Text(
+                                text = "• ${stringResource(issueRes)}",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = color
+                            )
+                        }
+                    }
+                }
             }
-            // Notify MediaScanner for older Android
-            val intent = Intent(Intent.ACTION_MEDIA_SCANNER_SCAN_FILE)
-            intent.data = Uri.fromFile(file)
-            context.sendBroadcast(intent)
         }
-    } catch (e: Exception) {
-        e.printStackTrace()
-        Toast.makeText(context, "فشل تصدير PDF: ${e.message}", Toast.LENGTH_SHORT).show()
-    } finally {
-        document?.close()
+    }
+}
+
+@Composable
+private fun QrCategoryFormCard(
+    selectedCategory: String,
+    currentContent: String,
+    onUpdate: (String, String) -> Unit
+) {
+    var activeCat by remember(selectedCategory) { mutableStateOf(selectedCategory) }
+    var simpleField by remember { mutableStateOf(currentContent) }
+
+    // Structured fields
+    var wifiSsid by remember { mutableStateOf("") }
+    var wifiPass by remember { mutableStateOf("") }
+    var wifiSec by remember { mutableStateOf("WPA") }
+    var wifiHidden by remember { mutableStateOf(false) }
+
+    var vName by remember { mutableStateOf("") }
+    var vPhone by remember { mutableStateOf("") }
+    var vEmail by remember { mutableStateOf("") }
+    var vOrg by remember { mutableStateOf("") }
+    var vTitle by remember { mutableStateOf("") }
+    var vUrl by remember { mutableStateOf("") }
+
+    var smsPhone by remember { mutableStateOf("") }
+    var smsBody by remember { mutableStateOf("") }
+
+    var emailAddr by remember { mutableStateOf("") }
+    var emailSubject by remember { mutableStateOf("") }
+    var emailBody by remember { mutableStateOf("") }
+
+    var lat by remember { mutableStateOf("") }
+    var lon by remember { mutableStateOf("") }
+
+    var evTitle by remember { mutableStateOf("") }
+    var evStart by remember { mutableStateOf("2026-01-15 10:00") }
+    var evEnd by remember { mutableStateOf("2026-01-15 11:00") }
+    var evLoc by remember { mutableStateOf("") }
+    var evDesc by remember { mutableStateOf("") }
+
+    var waPhone by remember { mutableStateOf("") }
+    var waMessage by remember { mutableStateOf("") }
+    var socialHandle by remember { mutableStateOf("") }
+
+    LaunchedEffect(currentContent, selectedCategory) {
+        if (selectedCategory == "URL" || selectedCategory == "TEXT") {
+            simpleField = currentContent
+        }
+    }
+
+    Surface(
+        shape = RoundedCornerShape(20.dp),
+        color = MaterialTheme.colorScheme.surface,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.35f)),
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Column(
+            modifier = Modifier.padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                QR_CATEGORIES.forEach { cat ->
+                    FilterChip(
+                        selected = activeCat == cat.key,
+                        onClick = { activeCat = cat.key },
+                        label = { Text(stringResource(cat.labelRes)) },
+                        modifier = Modifier.heightIn(min = 48.dp).testTag("cat_${cat.key.lowercase()}")
+                    )
+                }
+            }
+
+            when (activeCat) {
+                "URL", "TEXT" -> {
+                    OutlinedTextField(
+                        value = simpleField,
+                        onValueChange = {
+                            simpleField = it
+                            onUpdate(it, activeCat)
+                        },
+                        label = {
+                            Text(
+                                stringResource(
+                                    if (activeCat == "URL") R.string.input_url else R.string.input_text
+                                )
+                            )
+                        },
+                        modifier = Modifier.fillMaxWidth().testTag("qr_input_simple")
+                    )
+                }
+
+                "WIFI" -> {
+                    fun pushWifi() {
+                        if (wifiSsid.isNotBlank()) {
+                            onUpdate(QRFormatUtils.formatWiFi(wifiSsid, wifiPass, wifiSec, wifiHidden), "WIFI")
+                        }
+                    }
+                    OutlinedTextField(
+                        value = wifiSsid,
+                        onValueChange = { wifiSsid = it; pushWifi() },
+                        label = { Text(stringResource(R.string.input_wifi_ssid)) },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        listOf("WPA", "WEP", "nopass").forEach { sec ->
+                            FilterChip(
+                                selected = wifiSec == sec,
+                                onClick = { wifiSec = sec; pushWifi() },
+                                label = { Text(if (sec == "nopass") "Open" else sec) },
+                                modifier = Modifier.heightIn(min = 48.dp)
+                            )
+                        }
+                    }
+                    if (wifiSec != "nopass") {
+                        OutlinedTextField(
+                            value = wifiPass,
+                            onValueChange = { wifiPass = it; pushWifi() },
+                            label = { Text(stringResource(R.string.input_wifi_pass)) },
+                            singleLine = true,
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                    }
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(stringResource(R.string.wifi_hidden_toggle), style = MaterialTheme.typography.bodyMedium)
+                        Switch(checked = wifiHidden, onCheckedChange = { wifiHidden = it; pushWifi() })
+                    }
+                }
+
+                "VCARD" -> {
+                    fun pushVCard() {
+                        if (vName.isNotBlank()) {
+                            onUpdate(QRFormatUtils.formatvCard(vName, vPhone, vEmail, vOrg, vTitle, vUrl), "VCARD")
+                        }
+                    }
+                    OutlinedTextField(value = vName, onValueChange = { vName = it; pushVCard() }, label = { Text(stringResource(R.string.input_vcard_name)) }, modifier = Modifier.fillMaxWidth())
+                    OutlinedTextField(value = vPhone, onValueChange = { vPhone = it; pushVCard() }, label = { Text(stringResource(R.string.input_vcard_phone)) }, modifier = Modifier.fillMaxWidth())
+                    OutlinedTextField(value = vEmail, onValueChange = { vEmail = it; pushVCard() }, label = { Text(stringResource(R.string.input_vcard_email)) }, modifier = Modifier.fillMaxWidth())
+                    OutlinedTextField(value = vOrg, onValueChange = { vOrg = it; pushVCard() }, label = { Text(stringResource(R.string.input_vcard_org)) }, modifier = Modifier.fillMaxWidth())
+                    OutlinedTextField(value = vTitle, onValueChange = { vTitle = it; pushVCard() }, label = { Text(stringResource(R.string.input_vcard_title)) }, modifier = Modifier.fillMaxWidth())
+                    OutlinedTextField(value = vUrl, onValueChange = { vUrl = it; pushVCard() }, label = { Text(stringResource(R.string.input_vcard_url)) }, modifier = Modifier.fillMaxWidth())
+                }
+
+                "CALENDAR" -> {
+                    fun pushEvent() {
+                        if (evTitle.isNotBlank()) {
+                            onUpdate(QRFormatUtils.formatCalendarEvent(evTitle, evStart, evEnd, evLoc, evDesc), "CALENDAR")
+                        }
+                    }
+                    OutlinedTextField(value = evTitle, onValueChange = { evTitle = it; pushEvent() }, label = { Text(stringResource(R.string.input_event_title)) }, modifier = Modifier.fillMaxWidth())
+                    OutlinedTextField(value = evStart, onValueChange = { evStart = it; pushEvent() }, label = { Text(stringResource(R.string.input_event_start)) }, modifier = Modifier.fillMaxWidth())
+                    OutlinedTextField(value = evEnd, onValueChange = { evEnd = it; pushEvent() }, label = { Text(stringResource(R.string.input_event_end)) }, modifier = Modifier.fillMaxWidth())
+                    OutlinedTextField(value = evLoc, onValueChange = { evLoc = it; pushEvent() }, label = { Text(stringResource(R.string.input_event_location)) }, modifier = Modifier.fillMaxWidth())
+                    OutlinedTextField(value = evDesc, onValueChange = { evDesc = it; pushEvent() }, label = { Text(stringResource(R.string.input_event_desc)) }, modifier = Modifier.fillMaxWidth())
+                }
+
+                "PHONE" -> {
+                    OutlinedTextField(
+                        value = simpleField,
+                        onValueChange = {
+                            simpleField = it
+                            if (it.isNotBlank()) onUpdate(QRFormatUtils.formatPhone(it), "PHONE")
+                        },
+                        label = { Text(stringResource(R.string.input_phone)) },
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
+
+                "SMS" -> {
+                    fun pushSms() {
+                        if (smsPhone.isNotBlank()) onUpdate(QRFormatUtils.formatSMS(smsPhone, smsBody), "SMS")
+                    }
+                    OutlinedTextField(value = smsPhone, onValueChange = { smsPhone = it; pushSms() }, label = { Text(stringResource(R.string.input_sms_phone)) }, modifier = Modifier.fillMaxWidth())
+                    OutlinedTextField(value = smsBody, onValueChange = { smsBody = it; pushSms() }, label = { Text(stringResource(R.string.input_sms_body)) }, modifier = Modifier.fillMaxWidth())
+                }
+
+                "EMAIL" -> {
+                    fun pushEmail() {
+                        if (emailAddr.isNotBlank()) onUpdate(QRFormatUtils.formatEmail(emailAddr, emailSubject, emailBody), "EMAIL")
+                    }
+                    OutlinedTextField(value = emailAddr, onValueChange = { emailAddr = it; pushEmail() }, label = { Text(stringResource(R.string.input_email_addr)) }, modifier = Modifier.fillMaxWidth())
+                    OutlinedTextField(value = emailSubject, onValueChange = { emailSubject = it; pushEmail() }, label = { Text(stringResource(R.string.input_email_subject)) }, modifier = Modifier.fillMaxWidth())
+                    OutlinedTextField(value = emailBody, onValueChange = { emailBody = it; pushEmail() }, label = { Text(stringResource(R.string.input_email_body)) }, modifier = Modifier.fillMaxWidth())
+                }
+
+                "LOCATION" -> {
+                    fun pushGeo() {
+                        if (lat.isNotBlank() && lon.isNotBlank()) onUpdate(QRFormatUtils.formatLocation(lat, lon), "LOCATION")
+                    }
+                    OutlinedTextField(value = lat, onValueChange = { lat = it; pushGeo() }, label = { Text(stringResource(R.string.input_loc_lat)) }, modifier = Modifier.fillMaxWidth())
+                    OutlinedTextField(value = lon, onValueChange = { lon = it; pushGeo() }, label = { Text(stringResource(R.string.input_loc_lon)) }, modifier = Modifier.fillMaxWidth())
+                }
+
+                "WHATSAPP" -> {
+                    fun pushWa() {
+                        val url = QRFormatUtils.formatWhatsApp(waPhone, waMessage)
+                        if (url.isNotBlank()) onUpdate(url, "URL")
+                    }
+                    OutlinedTextField(value = waPhone, onValueChange = { waPhone = it; pushWa() }, label = { Text(stringResource(R.string.input_wa_phone)) }, modifier = Modifier.fillMaxWidth())
+                    OutlinedTextField(value = waMessage, onValueChange = { waMessage = it; pushWa() }, label = { Text(stringResource(R.string.input_wa_message)) }, modifier = Modifier.fillMaxWidth())
+                }
+
+                else -> {
+                    val isValid = socialHandle.isBlank() || QRFormatUtils.validateSocialInput(activeCat, socialHandle)
+                    OutlinedTextField(
+                        value = socialHandle,
+                        onValueChange = {
+                            socialHandle = it
+                            if (QRFormatUtils.validateSocialInput(activeCat, it)) {
+                                onUpdate(QRFormatUtils.formatSocialLink(activeCat, it), "URL")
+                            }
+                        },
+                        isError = !isValid,
+                        label = { Text(stringResource(R.string.input_social_handle)) },
+                        supportingText = if (!isValid) {
+                            { Text(stringResource(R.string.validation_invalid_fields)) }
+                        } else null,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun BarcodeCreatorCard(
+    content: String,
+    selectedType: BarcodeGenerator.BarcodeType,
+    primaryHex: String,
+    bgHex: String,
+    showText: Boolean,
+    onContentChange: (String) -> Unit,
+    onTypeChange: (BarcodeGenerator.BarcodeType) -> Unit,
+    onDesignChange: (String, String, Boolean) -> Unit
+) {
+    val validationErr = BarcodeGenerator.validateInputCode(content, selectedType)
+    val errMsgRes = when (validationErr) {
+        BarcodeValidationError.EMPTY -> R.string.err_barcode_empty
+        BarcodeValidationError.NON_ASCII -> R.string.err_barcode_ascii
+        BarcodeValidationError.INVALID_CODE_39 -> R.string.err_barcode_code39
+        BarcodeValidationError.INVALID_EAN_13_LENGTH -> R.string.err_barcode_ean13
+        BarcodeValidationError.INVALID_EAN_8_LENGTH -> R.string.err_barcode_ean8
+        BarcodeValidationError.INVALID_UPC_A_LENGTH -> R.string.err_barcode_upca
+        BarcodeValidationError.INVALID_UPC_E_LENGTH -> R.string.err_barcode_upce
+        BarcodeValidationError.DIGITS_ONLY_REQUIRED -> R.string.err_barcode_digits
+        BarcodeValidationError.ITF_EVEN_DIGITS -> R.string.err_barcode_itf
+        BarcodeValidationError.INVALID_CODABAR -> R.string.err_barcode_codabar
+        BarcodeValidationError.INVALID_ISBN -> R.string.err_barcode_isbn
+        null -> null
+    }
+
+    Surface(
+        shape = RoundedCornerShape(20.dp),
+        color = MaterialTheme.colorScheme.surface,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.35f)),
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Column(
+            modifier = Modifier.padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Text(
+                text = stringResource(R.string.barcode_format_label),
+                style = MaterialTheme.typography.titleSmall,
+                fontWeight = FontWeight.Bold
+            )
+
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                BarcodeGenerator.BarcodeType.entries.forEach { bType ->
+                    FilterChip(
+                        selected = selectedType == bType,
+                        onClick = { onTypeChange(bType) },
+                        label = { Text(bType.displayName) },
+                        modifier = Modifier.heightIn(min = 48.dp)
+                    )
+                }
+            }
+
+            OutlinedTextField(
+                value = content,
+                onValueChange = onContentChange,
+                label = { Text(stringResource(R.string.barcode_content_label)) },
+                placeholder = { Text(stringResource(R.string.input_barcode_content_hint)) },
+                isError = errMsgRes != null,
+                supportingText = {
+                    if (errMsgRes != null) {
+                        Text(stringResource(errMsgRes))
+                    } else {
+                        Text(stringResource(R.string.hint_barcode_ready), color = SuccessGreen)
+                    }
+                },
+                singleLine = true,
+                modifier = Modifier.fillMaxWidth().testTag("barcode_input_field")
+            )
+
+            ColorSwatchStrip(
+                label = stringResource(R.string.barcode_color_lines),
+                swatches = listOf("#0F172A", "#1E3A8A", "#065F46", "#7C2D12", "#000000"),
+                selectedHex = primaryHex,
+                onSelect = { onDesignChange(it, bgHex, showText) }
+            )
+
+            ColorSwatchStrip(
+                label = stringResource(R.string.barcode_color_bg),
+                swatches = listOf("#FFFFFF", "#F8FAFC", "#FFFBEB", "#F0F9FF"),
+                selectedHex = bgHex,
+                onSelect = { onDesignChange(primaryHex, it, showText) }
+            )
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(stringResource(R.string.barcode_show_readable_text), style = MaterialTheme.typography.bodyMedium)
+                Switch(
+                    checked = showText,
+                    onCheckedChange = { onDesignChange(primaryHex, bgHex, it) }
+                )
+            }
+        }
     }
 }

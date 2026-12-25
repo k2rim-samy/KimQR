@@ -1,26 +1,49 @@
 package com.example.ui.screens
 
-import androidx.compose.animation.core.*
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.runtime.*
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.R
 import com.example.ui.QRMasterViewModel
-import com.google.accompanist.permissions.*
+import com.example.ui.theme.KimQrDisplayFont
 import kotlinx.coroutines.delay
 
 @Composable
@@ -30,164 +53,119 @@ fun SplashScreen(
     onNavigateToPasscode: () -> Unit,
     onNavigateToMain: () -> Unit
 ) {
-    val onboardingCompleted by viewModel.onboardingCompleted.collectAsState()
-    val passcode by viewModel.passcode.collectAsState()
+    val onboardingDone by viewModel.onboardingCompleted.collectAsState()
+    val isUnlocked by viewModel.isUnlocked.collectAsState()
 
-    // Animation configs
-    val infiniteTransition = rememberInfiniteTransition(label = "pulse")
-    val pulseScale by infiniteTransition.animateFloat(
-        initialValue = 0.85f,
-        targetValue = 1.05f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(1500, easing = FastOutSlowInEasing),
-            repeatMode = RepeatMode.Reverse
-        ),
-        label = "pulse"
-    )
-
-    // Laser sweep scan animation
-    val laserYOffset by infiniteTransition.animateFloat(
-        initialValue = 0.1f,
-        targetValue = 0.9f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(2200, easing = LinearEasing),
-            repeatMode = RepeatMode.Reverse
-        ),
-        label = "laser"
-    )
+    val scaleAnim = remember { Animatable(0.88f) }
+    val alphaAnim = remember { Animatable(0f) }
 
     LaunchedEffect(Unit) {
-        delay(2500) // Beautiful intro delay
-        if (!onboardingCompleted) {
-            onNavigateToOnboarding()
-        } else if (passcode != null) {
-            onNavigateToPasscode()
-        } else {
-            onNavigateToMain()
+        alphaAnim.animateTo(1f, animationSpec = tween(220))
+        scaleAnim.animateTo(1f, animationSpec = tween(240, easing = FastOutSlowInEasing))
+        delay(120L)
+
+        when {
+            !onboardingDone -> onNavigateToOnboarding()
+            viewModel.hasAnyAppLock() && !isUnlocked -> onNavigateToPasscode()
+            else -> onNavigateToMain()
         }
     }
+
+    val primary = MaterialTheme.colorScheme.primary
+    val bg = MaterialTheme.colorScheme.background
 
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background),
+            .background(bg),
         contentAlignment = Alignment.Center
     ) {
+        // Subtle editorial ambient glow and optical corner reticles
+        Canvas(modifier = Modifier.fillMaxSize()) {
+            drawCircle(
+                brush = Brush.radialGradient(
+                    colors = listOf(primary.copy(alpha = 0.14f), Color.Transparent),
+                    center = Offset(size.width * 0.5f, size.height * 0.44f),
+                    radius = size.minDimension * 0.65f
+                ),
+                radius = size.minDimension * 0.65f,
+                center = Offset(size.width * 0.5f, size.height * 0.44f)
+            )
+            // Crisp architectural frame ticks
+            val pad = 42.dp.toPx()
+            val len = 24.dp.toPx()
+            val stroke = Stroke(width = 1.8.dp.toPx(), cap = StrokeCap.Round)
+            val tickColor = primary.copy(alpha = 0.25f)
+            val left = pad
+            val top = size.height * 0.28f
+            val right = size.width - pad
+            val bottom = size.height * 0.72f
+            drawPath(Path().apply { moveTo(left, top + len); lineTo(left, top); lineTo(left + len, top) }, tickColor, style = stroke)
+            drawPath(Path().apply { moveTo(right - len, top); lineTo(right, top); lineTo(right, top + len) }, tickColor, style = stroke)
+            drawPath(Path().apply { moveTo(left, bottom - len); lineTo(left, bottom); lineTo(left + len, bottom) }, tickColor, style = stroke)
+            drawPath(Path().apply { moveTo(right - len, bottom); lineTo(right, bottom); lineTo(right, bottom - len) }, tickColor, style = stroke)
+        }
+
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center,
-            modifier = Modifier.padding(24.dp)
+            modifier = Modifier
+                .padding(24.dp)
+                .alpha(alphaAnim.value)
+                .scale(scaleAnim.value)
         ) {
-            // Stylized glowing Scanner Ring
             Box(
                 modifier = Modifier
-                    .size(140.dp)
-                    .scale(pulseScale),
+                    .size(100.dp)
+                    .clip(RoundedCornerShape(28.dp))
+                    .background(
+                        Brush.linearGradient(
+                            colors = listOf(
+                                primary,
+                                MaterialTheme.colorScheme.secondary
+                            )
+                        )
+                    )
+                    .border(
+                        width = 1.dp,
+                        color = Color.White.copy(alpha = 0.22f),
+                        shape = RoundedCornerShape(28.dp)
+                    ),
                 contentAlignment = Alignment.Center
             ) {
-                Canvas(modifier = Modifier.fillMaxSize()) {
-                    val w = size.width
-                    val h = size.height
-                    val padding = 20f
-
-                    // Draw QR code exterior corner corners (Metallic look with Neon cyan/indigo brush)
-                    val strokeWidth = 10f
-                    val brush = Brush.linearGradient(
-                        colors = listOf(Color(0xFF6366F1), Color(0xFF06B6D4))
-                    )
-
-                    // Top-Left corner
-                    drawPath(
-                        path = androidx.compose.ui.graphics.Path().apply {
-                            moveTo(padding, padding + 40f)
-                            lineTo(padding, padding)
-                            lineTo(padding + 40f, padding)
-                        },
-                        brush = brush,
-                        style = Stroke(width = strokeWidth, cap = StrokeCap.Round)
-                    )
-
-                    // Top-Right corner
-                    drawPath(
-                        path = androidx.compose.ui.graphics.Path().apply {
-                            moveTo(w - padding, padding + 40f)
-                            lineTo(w - padding, padding)
-                            lineTo(w - padding - 40f, padding)
-                        },
-                        brush = brush,
-                        style = Stroke(width = strokeWidth, cap = StrokeCap.Round)
-                    )
-
-                    // Bottom-Left corner
-                    drawPath(
-                        path = androidx.compose.ui.graphics.Path().apply {
-                            moveTo(padding, h - padding - 40f)
-                            lineTo(padding, h - padding)
-                            lineTo(padding + 40f, h - padding)
-                        },
-                        brush = brush,
-                        style = Stroke(width = strokeWidth, cap = StrokeCap.Round)
-                    )
-
-                    // Bottom-Right corner
-                    drawPath(
-                        path = androidx.compose.ui.graphics.Path().apply {
-                            moveTo(w - padding, h - padding - 40f)
-                            lineTo(w - padding, h - padding)
-                            lineTo(w - padding - 40f, h - padding)
-                        },
-                        brush = brush,
-                        style = Stroke(width = strokeWidth, cap = StrokeCap.Round)
-                    )
-
-                    // Centered tiny QR Finder eye
-                    drawRoundRect(
-                        brush = brush,
-                        topLeft = Offset(w / 3f, h / 3f),
-                        size = Size(w / 3f, h / 3f),
-                        cornerRadius = androidx.compose.ui.geometry.CornerRadius(12f, 12f),
-                        style = Stroke(width = 6f)
-                    )
-                    drawRect(
-                        brush = brush,
-                        topLeft = Offset(w / 2.5f, h / 2.5f),
-                        size = Size(w / 5f, h / 5f)
-                    )
-
-                    // Glowing Sweeping Laser bar
-                    val currentLaserLineY = padding + (h - 2 * padding) * laserYOffset
-                    drawLine(
-                        color = Color(0xFF06B6D4),
-                        start = Offset(padding + 10f, currentLaserLineY),
-                        end = Offset(w - padding - 10f, currentLaserLineY),
-                        strokeWidth = 6f,
-                        cap = StrokeCap.Round
-                    )
-                }
+                Image(
+                    painter = painterResource(id = R.drawable.ic_kimqr_mark),
+                    contentDescription = stringResource(R.string.app_name),
+                    modifier = Modifier.size(62.dp)
+                )
             }
 
-            Spacer(modifier = Modifier.height(32.dp))
-
-            // Text Typography branding
-            Text(
-                text = "QR Master",
-                color = MaterialTheme.colorScheme.onBackground,
-                fontSize = 32.sp,
-                fontWeight = FontWeight.ExtraBold,
-                letterSpacing = 2.sp,
-                style = MaterialTheme.typography.headlineLarge
-            )
-
-            Spacer(modifier = Modifier.height(8.dp))
+            Spacer(modifier = Modifier.height(22.dp))
 
             Text(
-                text = "Elegant Creator & Scanner",
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                fontSize = 14.sp,
-                fontWeight = FontWeight.Normal,
-                letterSpacing = 1.sp,
-                style = MaterialTheme.typography.bodyMedium
+                text = stringResource(R.string.app_name),
+                style = MaterialTheme.typography.displaySmall.copy(
+                    fontFamily = KimQrDisplayFont,
+                    fontWeight = FontWeight.ExtraBold,
+                    letterSpacing = (-1.0).sp
+                ),
+                color = MaterialTheme.colorScheme.onBackground
             )
+
+            Spacer(modifier = Modifier.height(10.dp))
+
+            Surface(
+                shape = RoundedCornerShape(50),
+                color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.65f)
+            ) {
+                Text(
+                    text = stringResource(R.string.splash_tagline),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onPrimaryContainer,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp)
+                )
+            }
         }
     }
 }

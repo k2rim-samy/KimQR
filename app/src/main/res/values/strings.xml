@@ -1,193 +1,422 @@
 <resources>
-    <string name="app_name">QR Master</string>
+    <string name="app_name">KimQR</string>
+
+    <!-- Navigation -->
     <string name="nav_scan">Scan</string>
-    <string name="nav_generate">Generate</string>
+    <string name="nav_generate">Create</string>
     <string name="nav_history">History</string>
     <string name="nav_settings">Settings</string>
 
-    <!-- Settings localized strings -->
-    <string name="settings_title">General Settings</string>
-    <string name="settings_theme_title">Theme Mode</string>
-    <string name="settings_theme_desc">Light and dark palettes are designed for system-aware premium use</string>
-    <string name="settings_beep_title">Scan Sound Beep</string>
-    <string name="settings_beep_desc">Play a short beep sound on successful scan</string>
-    <string name="settings_vibrate_title">Scan Vibration</string>
-    <string name="settings_vibrate_desc">Vibrate the device gently on successful scan</string>
-    <string name="settings_autosave_title">Auto-Save Scans</string>
-    <string name="settings_autosave_desc">Automatically record scanned items to history list</string>
-    <string name="settings_export_title">Export &amp; Generate Quality</string>
-    <string name="settings_export_desc">Select resolution quality for generated QR/Barcode images</string>
-    <string name="settings_security_title">Security &amp; Cache Operations</string>
-    <string name="settings_passcode_title">App Passcode (PIN)</string>
-    <string name="settings_passcode_desc_set">The application is secured with a 4-digit PIN code</string>
-    <string name="settings_passcode_desc_unset">Secure your code scan history with a secure PIN code</string>
-    <string name="settings_passcode_btn_enable">Enable Lock</string>
-    <string name="settings_passcode_btn_disable">Disable Lock</string>
-    <string name="settings_clear_history_title">Clear Entire History &amp; Cache</string>
-    <string name="settings_clear_history_desc">Permanently delete all scanned and generated codes from the database</string>
-    <string name="settings_current_language_title">App Language</string>
-    <string name="settings_current_language_desc">Adapts automatically to your device\'s system settings (English / Arabic)</string>
-    <string name="settings_onboarding_reset_title">Restore Welcome Guide</string>
-    <string name="settings_onboarding_reset_desc">Reset and show the onboarding setup tutorial on next launch</string>
-    <string name="settings_onboarding_reset_btn">Reset Setup</string>
-    <string name="settings_clear_dialog_title">Are you sure you want to delete all history?</string>
-    <string name="settings_clear_dialog_desc">Are you sure you want to clear history and favorites permanently? This action can\'t be undone.</string>
-    <string name="settings_clear_confirm_btn">Clear Permanently</string>
-    <string name="settings_dialog_cancel">Cancel</string>
-    <string name="settings_pin_dialog_title">Set Security PIN</string>
-    <string name="settings_pin_dialog_desc">Enter a 4-digit PIN to secure your local history:</string>
-    <string name="settings_pin_dialog_btn">Enable</string>
-    <string name="settings_app_desc">A fast, secure, offline-first application configured to protect your device data, scanning personal and secret information safely 100% locally.</string>
-    <string name="settings_gold_version">Stable Golden Edition v1.0</string>
+    <!-- Splash & Onboarding -->
+    <string name="splash_tagline">Fast, Safe &amp; 100% Offline</string>
+    <string name="btn_skip">Skip</string>
+    <string name="btn_next">Next</string>
+    <string name="btn_start_now">Start Using KimQR</string>
+    <string name="onboarding_slide1_title">Instant Smart Scanning</string>
+    <string name="onboarding_slide1_desc">Scan QR codes, 1D/2D barcodes, screenshots, and shared images accurately—even in low light or batch mode.</string>
+    <string name="onboarding_slide2_title">Custom QR &amp; Barcode Studio</string>
+    <string name="onboarding_slide2_desc">Create links, Wi-Fi, contacts, events, social profiles, and product barcodes with templates, logos, and live readability checks.</string>
+    <string name="onboarding_slide3_title">100% Offline Privacy</string>
+    <string name="onboarding_slide3_desc">No accounts, no ads, no tracking. Your history stays on your device with optional biometric/PIN lock and phishing link warnings.</string>
 
-    <!-- Scan Tab Strings -->
-    <string name="camera_permission_required_title">Camera Permission Required</string>
-    <string name="camera_permission_required_desc">Please grant camera access to scan codes and barcodes automatically.</string>
-    <string name="camera_permission_grant_btn">Allow Access</string>
-    <string name="scan_instruction">Place QR or Barcode inside the frame to scan automatically</string>
-    <string name="gallery_error_toast">Failed to read image file!</string>
-    <string name="gallery_no_code_toast">No QR code or Barcode found in this image!</string>
-    <string name="gallery_loading_msg">Reading code from image…</string>
-    <string name="toast_copied">Copied to clipboard successfully!</string>
-    <string name="scan_success_qr">QR Code found successfully!</string>
-    <string name="scan_success_barcode">Barcode scanned successfully!</string>
+    <!-- Passcode & Biometric Lock -->
+    <string name="passcode_title">KimQR is Locked</string>
+    <string name="passcode_hint">Enter your 4-digit PIN to unlock</string>
+    <string name="passcode_error_msg">Incorrect PIN. Please try again.</string>
+    <string name="passcode_backspace">Backspace</string>
+    <string name="btn_unlock_biometric">Unlock with Biometrics / Device Lock</string>
+    <string name="biometric_prompt_title">Unlock KimQR</string>
+    <string name="biometric_prompt_subtitle">Verify your identity to access your codes</string>
+
+    <!-- Shortcuts & Widget -->
+    <string name="shortcut_scan_short">Scan</string>
+    <string name="shortcut_scan_long">Scan QR or Barcode</string>
+    <string name="shortcut_create_short">Create</string>
+    <string name="shortcut_create_long">Create New Code</string>
+    <string name="shortcut_image_short">From Image</string>
+    <string name="shortcut_image_long">Scan From Image</string>
+    <string name="shortcut_history_short">History</string>
+    <string name="shortcut_history_long">Open History</string>
+    <string name="widget_description">Quickly open KimQR Scan or Create</string>
+    <string name="widget_btn_scan">Scan</string>
+    <string name="widget_btn_create">Create</string>
+
+    <!-- Camera & Image Scanning -->
+    <string name="camera_permission_required_title">Camera Access Needed</string>
+    <string name="camera_permission_required_desc">KimQR uses the camera only to scan QR codes and barcodes locally on your device.</string>
+    <string name="camera_permission_grant_btn">Grant Camera Access</string>
+    <string name="scan_instruction">Align any QR code or barcode inside the frame</string>
+    <string name="scan_hint_gestures">Pinch to zoom • Tap to focus</string>
+    <string name="scan_batch_mode">Batch</string>
+    <string name="scan_batch_count">%d scanned</string>
+    <string name="scan_batch_finish">Finish (%d)</string>
+    <string name="scan_batch_title">Batch Scan Results (%d)</string>
+    <string name="scan_batch_clear">Clear Batch</string>
+    <string name="scan_privacy_badge">Privacy Mode</string>
+    <string name="desc_flash_toggle">Toggle Flashlight</string>
+    <string name="desc_switch_camera">Switch Camera</string>
+    <string name="desc_gallery_sec">Scan From Image</string>
+    <string name="desc_paste_clipboard">Paste From Clipboard</string>
+    <string name="desc_zoom_toggle">Zoom Level</string>
+    <string name="zoom_1x">1x</string>
+    <string name="zoom_2x">2x</string>
+    <string name="gallery_loading_msg">Analyzing image…</string>
+    <string name="image_error_title">Could Not Read a Code</string>
+    <string name="image_no_code_reason">No clear QR code or barcode was detected in this image.</string>
+    <string name="image_unreadable_reason">This image file could not be opened or is corrupted.</string>
+    <string name="image_error_tips">Tips: Crop closer to the code, use a brighter or sharper photo, and avoid heavy glare or blur.</string>
+    <string name="btn_try_another_image">Choose Another Image</string>
+    <string name="btn_dismiss">Close</string>
+    <string name="clipboard_empty_toast">Clipboard is empty or has no text to analyze.</string>
+    <string name="multi_code_picker_title">Multiple Codes Found</string>
+    <string name="multi_code_picker_desc">Choose which code you want to inspect:</string>
+
+    <!-- Smart Scan Result & Link Protection -->
+    <string name="scan_success_qr">QR Code Detected</string>
+    <string name="scan_success_barcode">Barcode Detected (%s)</string>
     <string name="scan_result_type_qr_label">QR Code</string>
-    <string name="scan_result_type_barcode_label">Barcode (%s)</string>
-    <string name="btn_copy">Copy</string>
+    <string name="scan_result_type_barcode_label">Barcode • %s</string>
+    <string name="link_domain_label">Destination Domain</string>
+    <string name="link_safe_badge">Standard HTTPS Link</string>
+    <string name="link_caution_badge">Verify Before Opening</string>
+    <string name="link_danger_badge">Suspicious Link Warning</string>
+    <string name="link_reason_shortener">Uses a URL shortener that hides the final destination.</string>
+    <string name="link_reason_ip">Uses a raw IP address instead of a website name.</string>
+    <string name="link_reason_homograph">Contains unusual international/look-alike characters in the domain.</string>
+    <string name="link_reason_userinfo">Contains an @ symbol in the address that can mask the real website.</string>
+    <string name="link_reason_subdomain">Has a long or confusing subdomain structure.</string>
+    <string name="link_reason_keywords">Contains urgent login, banking, or prize keywords.</string>
+    <string name="link_reason_http">Unencrypted HTTP connection—traffic is not encrypted.</string>
+    <string name="link_reason_mismatch">Displayed text differs from the actual link destination.</string>
+    <string name="link_confirm_dialog_title">Open External Link?</string>
+    <string name="link_confirm_dialog_desc">This link goes to:\n%s\n\nMake sure you trust this website before opening it in your browser.</string>
+    <string name="link_external_check_btn">Check Externally</string>
+    <string name="link_external_check_title">Check Link Online?</string>
+    <string name="link_external_check_desc">KimQR works 100% offline. If you approve, your browser will open VirusTotal/transparency check with this URL. Cancel to keep it private.</string>
+    <string name="link_external_check_confirm">Open Check in Browser</string>
+
     <string name="btn_open_link">Open Link</string>
+    <string name="btn_copy">Copy</string>
     <string name="btn_share">Share</string>
-    <string name="share_text_chooser">Share scan content</string>
-    <string name="btn_scan_new">Scan New Code</string>
-    <string name="desc_flash_toggle">Flash Toggle</string>
-    <string name="desc_gallery_sec">Gallery</string>
-    
-    <!-- Generate Tab Strings -->
-    <string name="gen_tab_qr_custom">Custom QR Code</string>
-    <string name="gen_tab_barcode">Barcode</string>
-    <string name="gen_header_qr">Create Custom QR Code</string>
-    <string name="gen_header_barcode">Create Custom Barcode</string>
-    
-    <!-- QR Templates Categories -->
+    <string name="btn_favorite">Favorite</string>
+    <string name="btn_recreate_qr">Recreate QR</string>
+    <string name="btn_delete">Delete</string>
+    <string name="btn_show_raw">Raw Text</string>
+    <string name="btn_hide_raw">Hide Raw</string>
+    <string name="btn_scan_new">Scan Another</string>
+    <string name="btn_connect_wifi">Connect Wi-Fi</string>
+    <string name="btn_copy_password">Copy Password</string>
+    <string name="btn_reveal_secret">Reveal</string>
+    <string name="btn_hide_secret">Hide</string>
+    <string name="btn_save_contact">Save Contact</string>
+    <string name="btn_call_phone">Call</string>
+    <string name="btn_send_email">Send Email</string>
+    <string name="btn_send_sms">Send SMS</string>
+    <string name="btn_open_map">Open Map</string>
+    <string name="btn_add_calendar">Add to Calendar</string>
+    <string name="btn_search_web">Search Online</string>
+    <string name="toast_copied">Copied to clipboard</string>
+    <string name="toast_password_copied">Password copied</string>
+    <string name="share_text_chooser">Share code content</string>
+    <string name="no_app_for_action">No app available to handle this action</string>
+
+    <!-- Wi-Fi / Contact / Calendar / Product details -->
+    <string name="wifi_label_network">Network (SSID)</string>
+    <string name="wifi_label_security">Security</string>
+    <string name="wifi_label_password">Password</string>
+    <string name="wifi_open_network">Open (No Password)</string>
+    <string name="wifi_invalid_qr">Invalid Wi-Fi QR data</string>
+    <string name="wifi_password_too_short">Wi-Fi password must be at least 8 characters</string>
+    <string name="wifi_suggestion_added">Network %s suggested. Check Wi-Fi settings to connect.</string>
+    <string name="wifi_suggestion_failed">Could not add Wi-Fi network (code %d)</string>
+    <string name="wifi_connecting">Connecting to %s…</string>
+    <string name="wifi_configure_failed">Failed to configure Wi-Fi network</string>
+    <string name="wifi_error_generic">Wi-Fi error: %s</string>
+    <string name="label_contact_name">Name</string>
+    <string name="label_contact_phone">Phone</string>
+    <string name="label_contact_email">Email</string>
+    <string name="label_contact_org">Organization</string>
+    <string name="label_event_title">Event</string>
+    <string name="label_event_time">Time</string>
+    <string name="label_event_location">Location</string>
+    <string name="label_barcode_number">Code Number</string>
+    <string name="label_barcode_format">Format</string>
+
+    <!-- Create Tab -->
+    <string name="gen_tab_qr_custom">QR Studio</string>
+    <string name="gen_tab_barcode">Barcodes</string>
+    <string name="gen_header_qr">Create QR Code</string>
+    <string name="gen_header_barcode">Create Barcode</string>
+
+    <!-- QR Categories -->
     <string name="cat_url">Link</string>
     <string name="cat_text">Text</string>
-    <string name="cat_wifi">WiFi</string>
+    <string name="cat_wifi">Wi-Fi</string>
+    <string name="cat_contact">Contact</string>
     <string name="cat_phone">Phone</string>
     <string name="cat_sms">SMS</string>
     <string name="cat_email">Email</string>
-    <string name="cat_contact">Contact</string>
     <string name="cat_location">Location</string>
-    
-    <!-- Input Placeholders -->
-    <string name="input_url">Enter website URL</string>
-    <string name="input_text">Enter text to encode</string>
-    <string name="input_wifi_ssid">WiFi Network Name (SSID)</string>
-    <string name="input_wifi_pass">Password</string>
-    <string name="input_phone">Phone number (with country code)</string>
-    <string name="input_sms_phone">Recipient number</string>
-    <string name="input_sms_body">Message body</string>
-    <string name="input_email_addr">Destination Email</string>
-    <string name="input_email_subject">Subject</string>
-    <string name="input_email_body">Email message body</string>
-    <string name="input_vcard_name">Full Name</string>
-    <string name="input_vcard_phone">Primary Phone</string>
-    <string name="input_vcard_email">Email Address</string>
+    <string name="cat_calendar">Event</string>
+    <string name="cat_whatsapp">WhatsApp</string>
+    <string name="cat_telegram">Telegram</string>
+    <string name="cat_instagram">Instagram</string>
+    <string name="cat_facebook">Facebook</string>
+    <string name="cat_youtube">YouTube</string>
+    <string name="cat_tiktok">TikTok</string>
+    <string name="cat_x">X</string>
+    <string name="cat_linkedin">LinkedIn</string>
+
+    <!-- Creator Input Labels -->
+    <string name="input_url">Website URL (https://…)</string>
+    <string name="input_text">Text content</string>
+    <string name="input_wifi_ssid">Wi-Fi Network Name (SSID)</string>
+    <string name="input_wifi_pass">Wi-Fi Password</string>
+    <string name="wifi_hidden_toggle">Hidden network</string>
+    <string name="input_phone">Phone number (+country code)</string>
+    <string name="input_sms_phone">Recipient phone number</string>
+    <string name="input_sms_body">Message text</string>
+    <string name="input_email_addr">Email address</string>
+    <string name="input_email_subject">Subject (optional)</string>
+    <string name="input_email_body">Message body (optional)</string>
+    <string name="input_vcard_name">Full name</string>
+    <string name="input_vcard_phone">Phone number</string>
+    <string name="input_vcard_email">Email address</string>
     <string name="input_vcard_org">Company / Organization</string>
-    <string name="input_loc_lat">Latitude</string>
-    <string name="input_loc_lon">Longitude</string>
-    <string name="preview_placeholder">Type something to preview…</string>
-    
-    <!-- QR Customization Design Labels -->
-    <string name="custom_features_header">Professional QR Customization Features</string>
-    <string name="custom_gradient_toggle">Use dimensional color gradient</string>
-    <string name="custom_primary_color">Choose code primary color</string>
-    <string name="custom_secondary_color">Choose secondary gradient color</string>
-    <string name="custom_style_dots">Inner points style (Matrix)</string>
-    <string name="custom_style_sq">Squares</string>
-    <string name="custom_style_dt">Round dots</string>
-    <string name="custom_style_rd">Rounded edges</string>
-    <string name="custom_eye_style_label">QR corner eye design</string>
-    <string name="custom_eye_sq">Geometric square</string>
-    <string name="custom_eye_ci">Soft circular</string>
-    <string name="custom_eye_rd">Classic curved</string>
-    <string name="custom_logo_label">Add center brand logo</string>
-    <string name="logo_none">No Logo</string>
-    <string name="toast_input_required">Please write content first!</string>
-    
-    <!-- QR Save/Export Actions -->
-    <string name="btn_save_png">Save High Quality in Gallery (PNG)</string>
-    <string name="btn_export_pdf">Export as Document for Printing (PDF)</string>
-    <string name="btn_share_direct">Share Code Directly</string>
-    <string name="btn_save_history">Save and Pin Code in History</string>
-    
-    <!-- Save Dialog QR/Barcode -->
-    <string name="dialog_save_history_title">Save Code in History</string>
-    <string name="dialog_save_history_desc">Type a custom name to make searching and identifying this code easier later in your history list:</string>
-    <string name="dialog_save_history_placeholder">Identifier Name (Alias)</string>
-    <string name="btn_save_download">Save and Download</string>
+    <string name="input_vcard_title">Job title</string>
+    <string name="input_vcard_url">Website</string>
+    <string name="input_loc_lat">Latitude (e.g. 30.0444)</string>
+    <string name="input_loc_lon">Longitude (e.g. 31.2357)</string>
+    <string name="input_event_title">Event title</string>
+    <string name="input_event_start">Start (YYYY-MM-DD HH:MM)</string>
+    <string name="input_event_end">End (YYYY-MM-DD HH:MM)</string>
+    <string name="input_event_location">Location (optional)</string>
+    <string name="input_event_desc">Notes (optional)</string>
+    <string name="input_wa_phone">WhatsApp number (with country code)</string>
+    <string name="input_wa_message">Pre-filled message (optional)</string>
+    <string name="input_social_handle">Username (@handle) or full profile URL</string>
+    <string name="validation_invalid_fields">Please fill required fields with valid values.</string>
+    <string name="preview_placeholder">Enter details above to preview live</string>
+
+    <!-- Customization & Templates -->
+    <string name="custom_templates_label">Ready Templates</string>
+    <string name="custom_my_templates_label">My Saved Templates</string>
+    <string name="btn_save_template">Save as Template</string>
+    <string name="dialog_save_template_title">Save Design Template</string>
+    <string name="dialog_save_template_hint">Template name</string>
+    <string name="toast_template_saved">Design template saved</string>
+    <string name="tpl_minimal">Minimal</string>
+    <string name="tpl_dark">Dark</string>
+    <string name="tpl_colorful">Colorful</string>
+    <string name="tpl_business">Business</string>
+    <string name="tpl_restaurant">Restaurant</string>
+    <string name="tpl_wifi">Wi-Fi</string>
+    <string name="tpl_event">Event</string>
+
+    <string name="custom_features_header">Appearance &amp; Branding</string>
+    <string name="custom_gradient_toggle">Gradient colors</string>
+    <string name="custom_primary_color">Code primary color</string>
+    <string name="custom_secondary_color">Gradient secondary color</string>
+    <string name="custom_bg_color">Background color</string>
+    <string name="custom_style_dots">Module shape</string>
+    <string name="custom_style_sq">Square</string>
+    <string name="custom_style_dt">Dots</string>
+    <string name="custom_style_rd">Rounded</string>
+    <string name="custom_style_dm">Diamond</string>
+    <string name="custom_eye_style_label">Corner eye style</string>
+    <string name="custom_eye_sq">Square</string>
+    <string name="custom_eye_ci">Circle</string>
+    <string name="custom_eye_rd">Rounded</string>
+    <string name="custom_eye_lf">Leaf</string>
+    <string name="custom_logo_label">Center logo</string>
+    <string name="logo_none">None</string>
+    <string name="logo_pick_custom">Custom Image</string>
+    <string name="custom_logo_size">Logo size (%d%%)</string>
+    <string name="custom_frame_text_label">Frame label below code</string>
+    <string name="custom_frame_text_hint">e.g. Scan me, Wi-Fi Guest, Menu…</string>
+    <string name="custom_quiet_zone">Quiet margin (%d modules)</string>
+    <string name="custom_export_size">Export resolution</string>
+
+    <!-- Readability Audit -->
+    <string name="readability_ok">Scannable ✓ (Contrast %.1f:1)</string>
+    <string name="readability_warn">Readability Warning (Contrast %.1f:1)</string>
+    <string name="readability_issue_contrast">Foreground and background colors have low contrast.</string>
+    <string name="readability_issue_logo">Center logo is large—consider shrinking it slightly.</string>
+    <string name="readability_issue_margin">Quiet margin is narrow; 3+ modules is safer.</string>
+    <string name="readability_issue_decode">Live self-scan test failed—adjust colors or logo size.</string>
+
+    <!-- Export & Save Actions -->
+    <string name="btn_save_png">Save PNG</string>
+    <string name="btn_export_svg">Export SVG</string>
+    <string name="btn_export_pdf">Export PDF</string>
+    <string name="btn_print_code">Print</string>
+    <string name="btn_share_image">Share Image</string>
+    <string name="btn_copy_image">Copy Image</string>
+    <string name="btn_save_history">Save to Library</string>
+    <string name="toast_input_required">Enter valid content first</string>
+    <string name="toast_image_saved">PNG saved to Pictures/KimQR</string>
+    <string name="toast_svg_saved">SVG vector exported successfully</string>
+    <string name="toast_pdf_saved">PDF saved to Downloads/KimQR</string>
+    <string name="toast_pdf_doc_error">Could not save file</string>
+    <string name="toast_image_copied">QR image copied to clipboard</string>
+    <string name="toast_saved_library">Saved to your KimQR library</string>
+
+    <string name="dialog_save_history_title">Save to Library</string>
+    <string name="dialog_save_history_desc">Give this code a clear name and optional note:</string>
+    <string name="dialog_save_history_placeholder">Title</string>
+    <string name="dialog_save_note_placeholder">Note (optional)</string>
+    <string name="btn_save_download">Save</string>
     <string name="btn_cancel">Cancel</string>
-    
-    <!-- Barcode Strings Section -->
-    <string name="barcode_content_label">Code content and format</string>
-    <string name="input_barcode_content_hint">Enter barcode text or numbers</string>
-    <string name="barcode_format_label">Select barcode format</string>
-    <string name="barcode_custom_colors_title">Customize barcode colors &amp; design</string>
-    <string name="barcode_color_lines">Color barcode lines</string>
-    <string name="barcode_color_bg">Color barcode background</string>
-    <string name="barcode_show_readable_text">Show human readable text below barcode</string>
-    <string name="barcode_invalid_warning">Warning: Invalid formula configuration!</string>
-    <string name="save_barcode_dialog_title">Save Barcode</string>
-    <string name="save_barcode_dialog_desc">Type a custom name to identify this barcode in your history list:</string>
-    <string name="toast_qr_saved_pdf">PDF saved successfully!</string>
-    <string name="toast_pdf_doc_error">Failed to save PDF archive!</string>
-    <string name="toast_image_saved">Saved successfully in pictures gallery!</string>
-    
-    <!-- Filter Presets Labels -->
+
+    <!-- Duplicate warning -->
+    <string name="duplicate_title">Already in Library</string>
+    <string name="duplicate_desc">This exact code content is already saved as "%s". Would you like to update its timestamp or save another copy?</string>
+    <string name="duplicate_btn_update">Update Existing</string>
+    <string name="duplicate_btn_new">Save New Copy</string>
+
+    <!-- Barcode Creator -->
+    <string name="barcode_content_label">Barcode value</string>
+    <string name="input_barcode_content_hint">Enter numbers or text</string>
+    <string name="barcode_format_label">Barcode format</string>
+    <string name="barcode_custom_colors_title">Appearance</string>
+    <string name="barcode_color_lines">Bar color</string>
+    <string name="barcode_color_bg">Background color</string>
+    <string name="barcode_show_readable_text">Show readable digits below bars</string>
+    <string name="err_barcode_empty">Please enter barcode data.</string>
+    <string name="err_barcode_ascii">Supports standard English ASCII characters only.</string>
+    <string name="err_barcode_code39">Supports uppercase letters, digits, and - . $ / + % space.</string>
+    <string name="err_barcode_ean13">Requires 12 or 13 digits only.</string>
+    <string name="err_barcode_ean8">Requires 7 or 8 digits only.</string>
+    <string name="err_barcode_upca">Requires 11 or 12 digits only.</string>
+    <string name="err_barcode_upce">Requires 7 or 8 digits only.</string>
+    <string name="err_barcode_digits">Digits only are allowed for this format.</string>
+    <string name="err_barcode_itf">ITF requires an even number of digits.</string>
+    <string name="err_barcode_codabar">Supports digits 0–9 and - $ : / . + A–D.</string>
+    <string name="err_barcode_isbn">ISBN requires 10 or 13 digits.</string>
+    <string name="hint_barcode_ready">Valid format • Ready to scan</string>
+
+    <!-- History & Library -->
+    <string name="history_header_title">Library &amp; History</string>
     <string name="filter_all">All</string>
     <string name="filter_scanned">Scanned</string>
     <string name="filter_generated">Created</string>
     <string name="filter_favorites">Favorites</string>
-    
-    <!-- History Tab Strings -->
-    <string name="history_header_title">History &amp; Logs</string>
+    <string name="sort_newest">Newest</string>
+    <string name="sort_oldest">Oldest</string>
+    <string name="sort_name">Name (A–Z)</string>
+    <string name="search_history_placeholder">Search title, content, notes, or tags…</string>
+    <string name="history_empty_state_title">Nothing Here Yet</string>
+    <string name="history_empty_state_desc">Scanned or created codes saved to your library appear here—searchable, filterable, and stored offline.</string>
+    <string name="stats_total">Total</string>
+    <string name="stats_scanned">Scanned</string>
+    <string name="stats_generated">Created</string>
+    <string name="stats_favorites">Favorites</string>
+    <string name="history_preview_title">Code Details</string>
+    <string name="history_preview_close">Close</string>
+    <string name="reuse_action">Edit / Reuse</string>
+    <string name="edit_item_action">Edit Info</string>
+    <string name="edit_item_title">Edit Title, Note &amp; Tags</string>
+    <string name="edit_tags_hint">Tags (comma separated, e.g. work, wifi)</string>
+    <string name="btn_save_changes">Save</string>
+    <string name="copy_text_action">Copy</string>
+    <string name="share_action">Share</string>
+    <string name="scanned_automatically_footer">Scanned</string>
+    <string name="generated_locally_footer">Created</string>
+    <string name="toast_code_loaded_editor">Loaded into Create tab</string>
+    <string name="toast_code_copied_success">Copied to clipboard</string>
+    <string name="desc_pin_item">Pin to top</string>
+    <string name="desc_favorite_item">Toggle favorite</string>
+    <string name="desc_delete_item">Delete</string>
     <string name="desc_clear_all">Clear All</string>
+    <string name="delete_confirm_title">Delete This Item?</string>
+    <string name="delete_confirm_desc">Remove "%s" from your library?</string>
+    <string name="btn_confirm_delete">Delete</string>
+    <string name="undo_deleted_msg">Item deleted</string>
+    <string name="btn_undo">Undo</string>
+    <string name="multi_select_count">%d selected</string>
+    <string name="btn_select_all">Select All</string>
     <string name="dialog_clear_all_confirm_title">Clear Entire History?</string>
-    <string name="dialog_clear_all_confirm_desc">Are you sure you want to clear the entire history, bookmarks, and favorites permanently? This action is irreversible.</string>
-    <string name="dialog_clear_all_confirm_btn">Yes, Clear All</string>
-    <string name="toast_history_clear_success">History logs cleared successfully!</string>
-    <string name="search_history_placeholder">Search saved codes…</string>
-    <string name="history_empty_state_title">Clean Slate</string>
-    <string name="history_empty_state_desc">No saved codes or searches found. Scanned or generated codes with auto-save enabled will appear here.</string>
-    
-    <!-- Onboarding Screen Strings -->
-    <string name="btn_skip">Skip</string>
-    <string name="btn_next">Next</string>
-    <string name="btn_start_now">Get Started</string>
-    <string name="onboarding_slide1_title">Fast &amp; Professional Scan</string>
-    <string name="onboarding_slide1_desc">Scan all types of codes with extreme accuracy and speed using your camera, or analyze images directly from your gallery.</string>
-    <string name="onboarding_slide2_title">Stunning Personalized Designs</string>
-    <string name="onboarding_slide2_desc">Create and personalize your own QR codes with linear gradients, custom dot patterns, and branding logos seamlessly.</string>
-    <string name="onboarding_slide3_title">Total Offline Security</string>
-    <string name="onboarding_slide3_desc">Secure your private logs and sensitive details with a safe PIN passcode, fully processed 100% locally on your device without internet.</string>
-    
-    <!-- Passcode App Locked Screen -->
-    <string name="passcode_title">Secured App</string>
-    <string name="passcode_hint">Please enter security PIN to enter</string>
-    <string name="passcode_error_msg">Incorrect PIN, please try again!</string>
+    <string name="dialog_clear_all_confirm_desc">Permanently delete all saved codes and favorites? This cannot be undone.</string>
+    <string name="dialog_clear_all_confirm_btn">Clear All</string>
+    <string name="toast_history_clear_success">History cleared</string>
+    <string name="btn_backup_json">Export JSON Backup</string>
+    <string name="btn_import_json">Import JSON Backup</string>
+    <string name="btn_export_csv">Export CSV</string>
+    <string name="toast_backup_exported">Backup file saved</string>
+    <string name="toast_backup_imported">Imported %1$d codes and %2$d templates</string>
+    <string name="toast_backup_error">Could not read or write backup file</string>
+    <string name="toast_csv_exported">CSV file exported</string>
 
-    <!-- Context descriptions / parsed types -->
-    <string name="type_wifi">WiFi Network: %s</string>
+    <!-- Settings & About -->
+    <string name="settings_title">Settings</string>
+    <string name="settings_section_appearance">Appearance &amp; Language</string>
+    <string name="settings_theme_mode_title">Theme</string>
+    <string name="theme_system">System</string>
+    <string name="theme_light">Light</string>
+    <string name="theme_dark">Dark</string>
+    <string name="settings_current_language_title">Language</string>
+    <string name="lang_system">System</string>
+    <string name="lang_english">English</string>
+    <string name="lang_arabic">العربية</string>
+
+    <string name="settings_section_scanner">Scanner &amp; Safety</string>
+    <string name="settings_beep_title">Scan Sound</string>
+    <string name="settings_beep_desc">Play a subtle tone when a code is scanned</string>
+    <string name="settings_vibrate_title">Scan Vibration</string>
+    <string name="settings_vibrate_desc">Gentle haptic feedback on detection</string>
+    <string name="settings_autosave_title">Auto-Save Scans</string>
+    <string name="settings_autosave_desc">Automatically save scanned codes to history</string>
+    <string name="settings_confirm_link_title">Confirm Before Opening Links</string>
+    <string name="settings_confirm_link_desc">Always show destination domain and safety check first</string>
+    <string name="settings_batch_default_title">Batch Scan Mode</string>
+    <string name="settings_batch_default_desc">Keep camera open to scan multiple codes continuously</string>
+    <string name="settings_privacy_mode_title">Privacy Mode</string>
+    <string name="settings_privacy_mode_desc">Do not save scans and mask Wi-Fi passwords until tapped</string>
+    <string name="settings_export_title">Default Export Quality</string>
+    <string name="settings_export_desc">Resolution used when exporting PNG images</string>
+
+    <string name="settings_security_title">Security &amp; Data</string>
+    <string name="settings_passcode_title">App PIN Lock</string>
+    <string name="settings_passcode_desc_set">Protected with a 4-digit PIN</string>
+    <string name="settings_passcode_desc_unset">Require a 4-digit PIN when opening KimQR</string>
+    <string name="settings_passcode_btn_enable">Set PIN</string>
+    <string name="settings_passcode_btn_disable">Remove</string>
+    <string name="settings_biometric_title">Biometric / Device Lock</string>
+    <string name="settings_biometric_desc">Unlock KimQR using fingerprint, face, or device credential</string>
+    <string name="settings_biometric_unavailable">No screen lock or biometrics configured on this device</string>
+    <string name="settings_onboarding_reset_title">Replay Welcome Guide</string>
+    <string name="settings_onboarding_reset_desc">Show the onboarding walkthrough on next launch</string>
+    <string name="settings_onboarding_reset_btn">Reset</string>
+    <string name="settings_clear_history_title">Clear All History</string>
+    <string name="settings_clear_history_desc">Remove all saved scanned and created codes</string>
+    <string name="settings_pin_dialog_title">Set 4-Digit PIN</string>
+    <string name="settings_pin_dialog_desc">Choose a 4-digit PIN to protect your KimQR library:</string>
+    <string name="settings_pin_dialog_btn">Enable Lock</string>
+    <string name="toast_pin_set">PIN lock enabled</string>
+    <string name="toast_pin_invalid">Enter exactly 4 digits</string>
+    <string name="toast_pin_removed">PIN lock removed</string>
+    <string name="toast_onboarding_reset">Welcome guide will appear on next launch</string>
+
+    <!-- About & Privacy Policy & Guide -->
+    <string name="about_btn_title">About KimQR, Privacy &amp; Guide</string>
+    <string name="about_btn_desc">Version %s • Developer: Karim Samy</string>
+    <string name="about_page_title">About KimQR</string>
+    <string name="about_developer_label">Developer: Karim Samy</string>
+    <string name="about_version_label">Version %1$s (Build %2$d)</string>
+    <string name="about_privacy_title">Privacy Policy (100% Local)</string>
+    <string name="about_privacy_body">KimQR has zero accounts, zero ads, zero analytics, and zero background network servers. All camera frames, gallery images, generated codes, templates, and history stay strictly on your device. External links only open when you explicitly tap Open, and optional online link checks only launch in your browser after you confirm.</string>
+    <string name="about_guide_title">How to Use KimQR</string>
+    <string name="about_guide_body">1. Scan: Point the camera at any QR code or barcode—or tap Gallery/Clipboard to scan screenshots and shared images.\n2. Safety: Inspect the highlighted domain and local warnings before opening any link.\n3. Create: Pick a template, choose colors, shapes, logo, and caption, check the Scannable indicator, then save PNG, SVG, PDF, or print.\n4. Library: Search, pin, tag, back up as JSON, or export CSV anytime.</string>
+
+    <!-- Context types -->
+    <string name="type_wifi">Wi-Fi: %s</string>
     <string name="type_email">Email: %s</string>
-    <string name="type_phone">Phone Call: %s</string>
+    <string name="type_phone">Phone: %s</string>
     <string name="type_sms">SMS: %s</string>
     <string name="type_location">Location: %s</string>
     <string name="type_vcard">Contact: %s</string>
+    <string name="type_calendar">Event: %s</string>
     <string name="type_url">Link: %s</string>
     <string name="type_text">Text: %s</string>
     <string name="type_barcode">Barcode (%s)</string>
-    <string name="toast_code_loaded_editor">Code content loaded in editing panel!</string>
-    <string name="scanned_automatically_footer">Scanned automatically</string>
-    <string name="generated_locally_footer">Generated and customized locally</string>
-    <string name="copy_text_action">Copy Text</string>
-    <string name="toast_code_copied_success">Code content copied!</string>
-    <string name="reuse_action">Reuse</string>
 </resources>
